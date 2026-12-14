@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>boletodecode — decodificador de boleto</title>
+    <meta name="description" content="Decodifica a linha digitável ou o código de barras de um boleto bancário: banco, valor, vencimento e validação dos dígitos verificadores. 100% no navegador." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#060a08;
+        --bg-2:#0a100d;
+        --panel:#0c1410;
+        --panel-2:#0f1a14;
+        --line:#1d2f24;
+        --line-bright:#2c4a37;
+        --green:#3dff73;
+        --green-dim:#22c55e;
+        --green-soft:#86efac;
+        --text:#d7f5df;
+        --muted:#7fa38a;
+        --faint:#55705f;
+        --red:#ff5c5c;
+        --amber:#fbbf24;
+        --radius:14px;
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;
+        background:
+          radial-gradient(900px 480px at 50% -120px, rgba(61,255,115,.09), transparent 65%),
+          var(--bg);
+        color:var(--text);
+        font-family:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size:16px;
+        line-height:1.55;
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      ::selection{background:var(--green);color:#04140a}
+      .wrap{max-width:920px;margin:0 auto;padding:28px 18px 56px}
+
+      /* ---------- topo ---------- */
+      .prompt-line{color:var(--faint);font-size:.82rem;margin:0 0 6px;word-break:break-all}
+      .prompt-line .user{color:var(--green-soft)}
+      h1{
+        margin:0;font-size:clamp(1.9rem,6vw,3rem);font-weight:800;letter-spacing:-.02em;line-height:1.1;
+      }
+      h1 .dollar{color:var(--green)}
+      h1 .cursor{
+        display:inline-block;width:.58em;height:1em;margin-left:.12em;vertical-align:-.12em;
+        background:var(--green);animation:blink 1.1s steps(1) infinite;
+      }
+      @keyframes blink{50%{opacity:0}}
+      @media (prefers-reduced-motion: reduce){ h1 .cursor{animation:none} html{scroll-behavior:auto} }
+      .subtitle{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:.95rem}
+      .subtitle strong{color:var(--green-soft);font-weight:700}
+      .privacy{
+        display:inline-flex;align-items:center;gap:8px;margin-top:16px;
+        border:1px solid var(--line-bright);border-radius:999px;padding:6px 14px;
+        font-size:.8rem;color:var(--green-soft);background:rgba(61,255,115,.05);
+      }
+      .privacy .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+
+      /* ---------- janelas / painéis ---------- */
+      .window{
+        margin-top:26px;border:1px solid var(--line);border-radius:var(--radius);
+        background:var(--panel);overflow:hidden;
+      }
+      .window-bar{
+        display:flex;align-items:center;gap:8px;padding:10px 14px;
+        border-bottom:1px solid var(--line);background:var(--bg-2);
+        font-size:.78rem;color:var(--faint);
+      }
+      .window-bar .lights{display:flex;gap:6px;flex:none}
+      .window-bar .lights span{width:11px;height:11px;border-radius:50%;background:#22382a}
+      .window-bar .lights span:first-child{background:#3a2b2b}
+      .window-bar .title{overflow-wrap:anywhere}
+      .window-body{padding:18px}
+
+      label.field-label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+      label.field-label .cmd{color:var(--green)}
+      textarea{
+        width:100%;min-height:76px;resize:vertical;
+        background:#05080a;border:1px solid var(--line-bright);border-radius:10px;
+        color:var(--green-soft);font:inherit;font-size:1rem;line-height:1.6;
+        padding:14px;word-break:break-all;
+      }
+      textarea:focus{outline:2px solid var(--green-dim);outline-offset:1px;border-color:var(--green-dim)}
+      .input-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+      .digit-count{font-size:.8rem;color:var(--faint);margin-right:auto}
+      .digit-count.ok{color:var(--green-soft)}
+      button{
+        font:inherit;font-size:.86rem;cursor:pointer;min-height:44px;
+        border-radius:9px;padding:10px 18px;border:1px solid var(--line-bright);
+        background:transparent;color:var(--green-soft);
+        transition:background .15s ease,border-color .15s ease,color .15s ease;
+      }
+      button:hover{background:rgba(61,255,115,.08);border-color:var(--green-dim)}
+      button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+      button.primary{background:var(--green);border-color:var(--green);color:#04140a;font-weight:800}
+      button.primary:hover{background:var(--green-soft)}
+      button.small{min-height:40px;padding:7px 13px;font-size:.78rem}
+
+      /* ---------- status ---------- */
+      .status{
+        margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+        font-size:.88rem;display:flex;gap:10px;align-items:flex-start;background:var(--bg-2);
+      }
+      .status .mark{font-weight:800;flex:none}
+      .status.valid{border-color:var(--green-dim);color:var(--green-soft)}
+      .status.valid .mark{color:var(--green)}
+      .status.invalid{border-color:#5c2b2b;color:#ffb4b4}
+      .status.invalid .mark{color:var(--red)}
+      .status.waiting{color:var(--muted)}
+      .status.waiting .mark{color:var(--amber)}
+
+      /* ---------- resultado ---------- */
+      .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+      .card{
+        border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel-2);
+        min-width:0;
+      }
+      .card .k{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+      .card .v{font-size:1.35rem;font-weight:800;line-height:1.25;word-break:break-word}
+      .card .v .code{color:var(--muted);font-weight:500;font-size:1rem}
+      .card .sub{font-size:.82rem;color:var(--muted);margin:6px 0 0}
+      .card .sub .warn{color:var(--amber)}
+      .card.valor .v{color:var(--green);font-size:1.7rem}
+
+      h2{font-size:1.05rem;margin:30px 0 4px;font-weight:800}
+      h2 .hash{color:var(--green)}
+      .section-note{color:var(--muted);font-size:.86rem;margin:0 0 14px;max-width:68ch}
+
+      /* ---------- validação ---------- */
+      .checks{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+      .check{
+        display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;
+        padding:13px 16px;background:var(--panel);
+      }
+      .check + .check{border-top:1px solid var(--line)}
+      .check .name{font-weight:700;font-size:.92rem}
+      .check .detail{color:var(--muted);font-size:.8rem;word-break:break-all}
+      .seal{
+        margin-left:auto;flex:none;font-size:.76rem;font-weight:800;
+        border-radius:999px;padding:4px 12px;border:1px solid;
+      }
+      .seal.ok{color:var(--green);border-color:var(--green-dim);background:rgba(61,255,115,.07)}
+      .seal.bad{color:var(--red);border-color:#5c2b2b;background:rgba(255,92,92,.07)}
+      .seal.gen{color:var(--amber);border-color:#5c4a1d;background:rgba(251,191,36,.06)}
+
+      /* ---------- campos / códigos ---------- */
+      .fields{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+      .field-row{
+        display:grid;grid-template-columns:150px 1fr;gap:6px 16px;
+        padding:12px 16px;background:var(--panel);font-size:.88rem;
+      }
+      .field-row + .field-row{border-top:1px solid var(--line)}
+      .field-row .fk{color:var(--muted)}
+      .field-row .fv{word-break:break-all;color:var(--green-soft)}
+      .field-row .fv .dim{color:var(--faint)}
+      .field-row .fv .hl{color:var(--green);font-weight:800}
+
+      .code-block{
+        border:1px solid var(--line);border-radius:12px;background:#05080a;
+        padding:16px;margin-top:12px;
+      }
+      .code-block .cb-head{
+        display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;
+      }
+      .code-block .cb-title{font-size:.78rem;color:var(--muted);margin-right:auto}
+      .code-block .cb-value{font-size:1rem;color:var(--green-soft);word-break:break-all;line-height:1.7}
+
+      .barcode-wrap{
+        margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;
+      }
+      .barcode-wrap svg{display:block;width:100%;height:auto}
+      .barcode-caption{
+        background:var(--bg-2);color:var(--faint);font-size:.76rem;
+        padding:9px 14px;border-top:1px solid var(--line);
+      }
+
+      pre.json{
+        margin:0;background:#05080a;border:1px solid var(--line);border-radius:12px;
+        padding:16px;font-size:.84rem;line-height:1.65;color:var(--green-soft);
+        white-space:pre-wrap;word-break:break-all;
+      }
+
+      /* ---------- como funciona ---------- */
+      .how{color:var(--muted);font-size:.92rem;max-width:72ch}
+      .how p{margin:0 0 12px}
+      .how strong{color:var(--text)}
+      .how code{
+        background:var(--panel-2);border:1px solid var(--line);border-radius:6px;
+        padding:1px 6px;color:var(--green-soft);font-size:.86em;word-break:break-all;
+      }
+      .how ol{margin:0 0 12px;padding-left:1.4em}
+      .how li{margin-bottom:8px}
+
+      footer{
+        margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+        color:var(--faint);font-size:.8rem;display:flex;flex-wrap:wrap;gap:6px 18px;
+      }
+      footer .sep{color:var(--line-bright)}
+      .hidden{display:none !important}
+
+      @media (max-width:640px){
+        .wrap{padding:20px 14px 48px}
+        .window-body{padding:14px}
+        .grid{grid-template-columns:1fr}
+        .field-row{grid-template-columns:1fr;gap:2px}
+        .seal{margin-left:0}
+        .check{gap:6px 10px}
+        textarea{font-size:.95rem}
+        .card .v{font-size:1.2rem}
+        .card.valor .v{font-size:1.5rem}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="prompt-line"><span class="user">tom@informeai</span>:~/ferramentas $ ./boletodecode</p>
+      <h1><span class="dollar">$</span> boletodecode<span class="cursor" aria-hidden="true"></span></h1>
+      <p class="subtitle">
+        Cola a <strong>linha digitável</strong> (47 dígitos) ou o <strong>código de barras</strong>
+        (44 dígitos) de um boleto bancário e vê na hora: banco, valor, vencimento e se os
+        dígitos verificadores conferem.
+      </p>
+      <p class="privacy"><span class="dot" aria-hidden="true"></span> 100% no navegador — nada sai daqui, sem back-end.</p>
+
+      <section class="window" aria-label="Decodificador de boleto">
+        <div class="window-bar">
+          <span class="lights" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="title">boletodecode — linha digitável / código de barras</span>
+        </div>
+        <div class="window-body">
+          <label class="field-label" for="entrada"><span class="cmd">&gt;</span> cola o boleto aqui (com ou sem pontos e espaços):</label>
+          <textarea id="entrada" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"
+            placeholder="00000.00000 00000.000000 00000.000000 0 00000000000000"></textarea>
+          <div class="input-row">
+            <span class="digit-count" id="contador">0 dígitos</span>
+            <button type="button" id="btn-exemplo">usar exemplo</button>
+            <button type="button" id="btn-limpar">limpar</button>
+          </div>
+
+          <div class="status waiting" id="status" role="status" aria-live="polite">
+            <span class="mark" id="status-mark">…</span>
+            <span id="status-text">Aguardando um boleto para decodificar.</span>
+          </div>
+
+          <div id="resultado" class="hidden">
+            <div class="grid">
+              <div class="card valor">
+                <p class="k">Valor</p>
+                <div class="v" id="r-valor">—</div>
+                <p class="sub" id="r-valor-sub"></p>
+              </div>
+              <div class="card">
+                <p class="k">Vencimento</p>
+                <div class="v" id="r-vencimento">—</div>
+                <p class="sub" id="r-vencimento-sub"></p>
+              </div>
+              <div class="card">
+                <p class="k">Banco emissor</p>
+                <div class="v" id="r-banco">—</div>
+                <p class="sub" id="r-banco-sub"></p>
+              </div>
+              <div class="card">
+                <p class="k">Fator de vencimento</p>
+                <div class="v" id="r-fator">—</div>
+                <p class="sub" id="r-fator-sub"></p>
+              </div>
+            </div>
+
+            <h2><span class="hash">#</span> dígitos verificadores</h2>
+            <p class="section-note">
+              Os três primeiros campos da linha digitável têm DV módulo 10; o DAC do código de
+              barras é módulo 11. Se algum não conferir, o código foi digitado errado — ou adulterado.
+            </p>
+            <div class="checks" id="checks"></div>
+
+            <h2><span class="hash">#</span> campos decodificados</h2>
+            <p class="section-note" id="campos-note"></p>
+            <div class="fields" id="campos"></div>
+
+            <div class="code-block">
+              <div class="cb-head">
+                <span class="cb-title">código de barras (44 dígitos)</span>
+                <button type="button" class="small" data-copy="codigo-barras">copiar</button>
+              </div>
+              <div class="cb-value" id="codigo-barras">—</div>
+            </div>
+
+            <div class="code-block">
+              <div class="cb-head">
+                <span class="cb-title">linha digitável (47 dígitos)</span>
+                <button type="button" class="small" data-copy="linha-digitavel">copiar</button>
+              </div>
+              <div class="cb-value" id="linha-digitavel">—</div>
+            </div>
+
+            <div class="barcode-wrap">
+              <div id="barcode-svg" role="img" aria-label="Código de barras do boleto reconstruído"></div>
+              <div class="barcode-caption">código de barras reconstruído (interleaved 2 of 5) a partir dos dígitos acima</div>
+            </div>
+
+            <h2><span class="hash">#</span> saída em JSON</h2>
+            <p class="section-note">Para colar em script, teste ou log — sem precisar reparsear nada.</p>
+            <div class="code-block" style="padding:0;border:none;background:none;margin-top:0">
+              <div class="cb-head">
+                <span class="cb-title">boleto.json</span>
+                <button type="button" class="small" data-copy="json">copiar JSON</button>
+              </div>
+              <pre class="json" id="json">{}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <h2><span class="hash">#</span> como funciona</h2>
+      <div class="how">
+        <p>
+          A linha digitável é uma reorganização do código de barras: os mesmos 44 dígitos,
+          embaralhados e com três dígitos verificadores extras para pegar erro de digitação.
+          Decodificar é só desfazer esse embaralhamento — por isso roda inteiro no navegador.
+        </p>
+        <ol>
+          <li><strong>Identifica a entrada.</strong> 47 dígitos = linha digitável; 44 = código de barras. Pontos e espaços são ignorados.</li>
+          <li><strong>Reconstrói o código de barras:</strong> banco (3) + moeda (1) + DAC (1) + fator de vencimento (4) + valor (10) + campo livre (25).</li>
+          <li><strong>Valida os DVs.</strong> Módulo 10 nos três campos da linha digitável e módulo 11 no DAC — a mesma conferência que o app do banco faz antes de pagar.</li>
+          <li><strong>Calcula o vencimento pelo fator.</strong> O fator conta os dias desde 07/10/1997 e reiniciou em 22/02/2025 valendo 1000. Como o mesmo fator existe nos dois ciclos, a data mostrada é a do ciclo mais plausível em relação a hoje — a alternativa aparece no detalhe do fator.</li>
+        </ol>
+        <p>
+          O <strong>campo livre</strong> (25 dígitos) é definido por cada banco — agência, conta,
+          nosso número e afins — então ele é mostrado como está, sem interpretação.
+          Valor <code>0000000000</code> significa boleto com valor em aberto, definido por quem paga;
+          fator <code>0000</code> significa sem vencimento definido.
+        </p>
+      </div>
+
+      <footer>
+        <span>boletodecode</span><span class="sep">|</span>
+        <span>ferramenta front pura, sem back-end</span><span class="sep">|</span>
+        <span>informeai.com.br/ferramentas</span>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var EXEMPLO = "00191.23454 67890.123457 67890.123457 6 16660000015050";
+
+        var BANCOS = {
+          "001": "Banco do Brasil",
+          "033": "Santander",
+          "077": "Inter",
+          "104": "Caixa",
+          "237": "Bradesco",
+          "260": "Nubank",
+          "336": "C6 Bank",
+          "341": "Itaú",
+          "748": "Sicredi",
+          "756": "Sicoob"
+        };
+
+        var els = {
+          entrada: document.getElementById("entrada"),
+          contador: document.getElementById("contador"),
+          status: document.getElementById("status"),
+          statusMark: document.getElementById("status-mark"),
+          statusText: document.getElementById("status-text"),
+          resultado: document.getElementById("resultado"),
+          valor: document.getElementById("r-valor"),
+          valorSub: document.getElementById("r-valor-sub"),
+          vencimento: document.getElementById("r-vencimento"),
+          vencimentoSub: document.getElementById("r-vencimento-sub"),
+          banco: document.getElementById("r-banco"),
+          bancoSub: document.getElementById("r-banco-sub"),
+          fator: document.getElementById("r-fator"),
+          fatorSub: document.getElementById("r-fator-sub"),
+          checks: document.getElementById("checks"),
+          campos: document.getElementById("campos"),
+          camposNote: document.getElementById("campos-note"),
+          codigoBarras: document.getElementById("codigo-barras"),
+          linhaDigitavel: document.getElementById("linha-digitavel"),
+          barcodeSvg: document.getElementById("barcode-svg"),
+          json: document.getElementById("json")
+        };
+
+        var ultimo = null; // último resultado decodificado (para copiar)
+
+        /* ---------- dígitos verificadores ---------- */
+
+        // Módulo 10: da direita para a esquerda, pesos alternados 2,1,2,1...
+        // Produto maior que 9 soma os próprios dígitos.
+        function dvMod10(digitos) {
+          var soma = 0;
+          for (var i = 0; i < digitos.length; i++) {
+            var d = Number(digitos[digitos.length - 1 - i]);
+            var peso = i % 2 === 0 ? 2 : 1;
+            var produto = d * peso;
+            if (produto > 9) produto = Math.floor(produto / 10) + (produto % 10);
+            soma += produto;
+          }
+          return (10 - (soma % 10)) % 10;
+        }
+
+        // DAC módulo 11 sobre os 43 dígitos do código de barras sem o DAC:
+        // pesos de 2 a 9, da direita para a esquerda, reiniciando em 2.
+        function dacMod11(semDac) {
+          var soma = 0;
+          var peso = 2;
+          for (var i = semDac.length - 1; i >= 0; i--) {
+            soma += Number(semDac[i]) * peso;
+            peso = peso === 9 ? 2 : peso + 1;
+          }
+          var dac = 11 - (soma % 11);
+          if (dac === 0 || dac === 10 || dac === 11) dac = 1;
+          return dac;
+        }
+
+        /* ---------- vencimento pelo fator ---------- */
+
+        function somarDias(base, dias) {
+          var d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+          d.setDate(d.getDate() + dias);
+          return d;
+        }
+
+        // Ciclo antigo: base 07/10/1997. O fator chegou a 9999 em 21/02/2025 e
+        // reiniciou em 1000 no dia 22/02/2025. Fator >= 1000 existe nos dois
+        // ciclos, então escolhe a data plausível (recente ou futura próxima);
+        // se nenhuma cair na janela, fica a mais próxima de hoje.
+        function vencimentoPorFator(fator) {
+          if (fator === 0) return null;
+          var antiga = somarDias(new Date(1997, 9, 7), fator);
+          if (fator < 1000) return { data: antiga, ciclo: "antigo", alternativa: null };
+          var nova = somarDias(new Date(2025, 1, 22), fator - 1000);
+          var hoje = new Date();
+          hoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+          var anoMs = 365.25 * 24 * 60 * 60 * 1000;
+          var plausivel = function (d) {
+            var diff = d.getTime() - hoje.getTime();
+            return diff >= -5 * anoMs && diff <= 15 * anoMs;
+          };
+          if (plausivel(nova)) return { data: nova, ciclo: "atual", alternativa: antiga };
+          if (plausivel(antiga)) return { data: antiga, ciclo: "antigo", alternativa: nova };
+          var distNova = Math.abs(nova.getTime() - hoje.getTime());
+          var distAntiga = Math.abs(antiga.getTime() - hoje.getTime());
+          return distNova <= distAntiga
+            ? { data: nova, ciclo: "atual", alternativa: antiga }
+            : { data: antiga, ciclo: "antigo", alternativa: nova };
+        }
+
+        function fmtData(d) {
+          function p(n) { return String(n).padStart(2, "0"); }
+          return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+        }
+        function isoData(d) {
+          function p(n) { return String(n).padStart(2, "0"); }
+          return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+        }
+        function relacaoComHoje(d) {
+          var hoje = new Date();
+          hoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+          var dias = Math.round((d.getTime() - hoje.getTime()) / 86400000);
+          if (dias === 0) return "vence hoje";
+          if (dias === 1) return "vence amanhã";
+          if (dias > 1) return "vence em " + dias + " dias";
+          if (dias === -1) return "venceu ontem";
+          return "vencido há " + Math.abs(dias) + " dias";
+        }
+
+        /* ---------- decodificação ---------- */
+
+        function formatarLinha(linha) {
+          return (
+            linha.slice(0, 5) + "." + linha.slice(5, 10) + " " +
+            linha.slice(10, 15) + "." + linha.slice(15, 21) + " " +
+            linha.slice(21, 26) + "." + linha.slice(26, 32) + " " +
+            linha.slice(32, 33) + " " + linha.slice(33, 47)
+          );
+        }
+
+        function linhaAPartirDoCodigo(codigo) {
+          var campoLivre = codigo.slice(19, 44);
+          var c1 = codigo.slice(0, 4) + campoLivre.slice(0, 5);
+          var c2 = campoLivre.slice(5, 15);
+          var c3 = campoLivre.slice(15, 25);
+          return (
+            c1 + dvMod10(c1) +
+            c2 + dvMod10(c2) +
+            c3 + dvMod10(c3) +
+            codigo.slice(4, 5) +
+            codigo.slice(5, 19)
+          );
+        }
+
+        function decodificar(digitos) {
+          var tipo, codigo, linha, dvsInformados;
+          if (digitos.length === 47) {
+            tipo = "linha_digitavel";
+            linha = digitos;
+            // banco+moeda | DAC | fator+valor | campo livre (5+10+10)
+            codigo =
+              linha.slice(0, 4) +
+              linha.slice(32, 33) +
+              linha.slice(33, 47) +
+              linha.slice(4, 9) +
+              linha.slice(10, 20) +
+              linha.slice(21, 31);
+            dvsInformados = {
+              campo1: Number(linha[9]),
+              campo2: Number(linha[20]),
+              campo3: Number(linha[31])
+            };
+          } else if (digitos.length === 44) {
+            tipo = "codigo_barras";
+            codigo = digitos;
+            linha = linhaAPartirDoCodigo(codigo);
+            dvsInformados = null; // DVs da linha são gerados, não informados
+          } else {
+            return null;
+          }
+
+          var bancoCodigo = codigo.slice(0, 3);
+          var moeda = codigo.slice(3, 4);
+          var dac = Number(codigo[4]);
+          var fator = Number(codigo.slice(5, 9));
+          var valorCentavos = Number(codigo.slice(9, 19));
+          var campoLivre = codigo.slice(19, 44);
+
+          var campo1Base = linha.slice(0, 9);
+          var campo2Base = linha.slice(10, 20);
+          var campo3Base = linha.slice(21, 31);
+          var dacCalculado = dacMod11(codigo.slice(0, 4) + codigo.slice(5, 44));
+
+          var validacao = {
+            campo1: { informado: dvsInformados ? dvsInformados.campo1 : dvMod10(campo1Base), calculado: dvMod10(campo1Base), gerado: !dvsInformados },
+            campo2: { informado: dvsInformados ? dvsInformados.campo2 : dvMod10(campo2Base), calculado: dvMod10(campo2Base), gerado: !dvsInformados },
+            campo3: { informado: dvsInformados ? dvsInformados.campo3 : dvMod10(campo3Base), calculado: dvMod10(campo3Base), gerado: !dvsInformados },
+            dac: { informado: dac, calculado: dacCalculado, gerado: false }
+          };
+          validacao.valido =
+            validacao.campo1.informado === validacao.campo1.calculado &&
+            validacao.campo2.informado === validacao.campo2.calculado &&
+            validacao.campo3.informado === validacao.campo3.calculado &&
+            validacao.dac.informado === validacao.dac.calculado;
+
+          var venc = vencimentoPorFator(fator);
+
+          return {
+            tipo: tipo,
+            bancoCodigo: bancoCodigo,
+            bancoNome: BANCOS[bancoCodigo] || null,
+            moeda: moeda,
+            dac: dac,
+            fator: fator,
+            valorCentavos: valorCentavos,
+            valor: valorCentavos / 100,
+            campoLivre: campoLivre,
+            codigoBarras: codigo,
+            linhaDigitavel: linha,
+            linhaFormatada: formatarLinha(linha),
+            validacao: validacao,
+            vencimento: venc
+          };
+        }
+
+        /* ---------- código de barras visual (ITF) ---------- */
+
+        var ITF = {
+          "0": "nnwwn", "1": "wnnnw", "2": "nwnnw", "3": "wwnnn", "4": "nnwnw",
+          "5": "wnwnn", "6": "nwwnn", "7": "nnnww", "8": "wnnwn", "9": "nwnwn"
+        };
+
+        function svgCodigoBarras(codigo) {
+          var estreita = 2, larga = 5, altura = 84, margem = 18;
+          var barras = []; // [x, largura]
+          var x = margem;
+          function elemento(largura, ehBarra) {
+            if (ehBarra) barras.push([x, largura]);
+            x += largura;
+          }
+          // início: barra/espaço/barra/espaço estreitos
+          elemento(estreita, true); elemento(estreita, false);
+          elemento(estreita, true); elemento(estreita, false);
+          for (var i = 0; i < codigo.length; i += 2) {
+            var padraoBarras = ITF[codigo[i]];
+            var padraoEspacos = ITF[codigo[i + 1]];
+            for (var j = 0; j < 5; j++) {
+              elemento(padraoBarras[j] === "w" ? larga : estreita, true);
+              elemento(padraoEspacos[j] === "w" ? larga : estreita, false);
+            }
+          }
+          // fim: barra larga, espaço estreito, barra estreita
+          elemento(larga, true); elemento(estreita, false); elemento(estreita, true);
+          var larguraTotal = x + margem;
+          var rects = barras.map(function (b) {
+            return '<rect x="' + b[0] + '" y="10" width="' + b[1] + '" height="' + altura + '" fill="#111"/>';
+          }).join("");
+          return (
+            '<svg viewBox="0 0 ' + larguraTotal + " " + (altura + 44) + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<rect x="0" y="0" width="' + larguraTotal + '" height="' + (altura + 44) + '" fill="#fff"/>' +
+            rects +
+            '<text x="' + larguraTotal / 2 + '" y="' + (altura + 32) + '" text-anchor="middle" ' +
+            'font-family="JetBrains Mono, monospace" font-size="15" letter-spacing="2" fill="#111">' +
+            codigo + "</text></svg>"
+          );
+        }
+
+        /* ---------- renderização ---------- */
+
+        function escapar(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function fmtBRL(valor) {
+          return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        }
+
+        function definirStatus(classe, marca, texto) {
+          els.status.className = "status " + classe;
+          els.statusMark.textContent = marca;
+          els.statusText.textContent = texto;
+        }
+
+        function linhaCheck(nome, detalhe, v) {
+          var ok = v.informado === v.calculado;
+          var selo, classe;
+          if (v.gerado) { selo = "gerado"; classe = "gen"; }
+          else if (ok) { selo = "✓ válido"; classe = "ok"; }
+          else { selo = "✕ inválido"; classe = "bad"; }
+          var detalheDv = v.gerado
+            ? "DV calculado: " + v.calculado + " (a entrada era o código de barras)"
+            : "DV informado: " + v.informado + " · calculado: " + v.calculado;
+          return (
+            '<div class="check"><span class="name">' + escapar(nome) + "</span>" +
+            '<span class="detail">' + escapar(detalhe) + " — " + escapar(detalheDv) + "</span>" +
+            '<span class="seal ' + classe + '">' + selo + "</span></div>"
+          );
+        }
+
+        function renderizar(r) {
+          ultimo = r;
+          els.resultado.classList.remove("hidden");
+
+          if (r.validacao.valido) {
+            definirStatus("valid", "✓",
+              r.tipo === "linha_digitavel"
+                ? "Linha digitável válida — os três DVs módulo 10 e o DAC módulo 11 conferem."
+                : "Código de barras válido — o DAC módulo 11 confere. A linha digitável abaixo foi gerada a partir dele.");
+          } else {
+            var falhas = [];
+            if (r.validacao.campo1.informado !== r.validacao.campo1.calculado) falhas.push("campo 1");
+            if (r.validacao.campo2.informado !== r.validacao.campo2.calculado) falhas.push("campo 2");
+            if (r.validacao.campo3.informado !== r.validacao.campo3.calculado) falhas.push("campo 3");
+            if (r.validacao.dac.informado !== r.validacao.dac.calculado) falhas.push("DAC");
+            definirStatus("invalid", "✕",
+              "Não confere: " + falhas.join(", ") + ". Confira se copiou todos os dígitos — ou o código pode ter sido adulterado. Os campos abaixo mostram o que está codificado mesmo assim.");
+          }
+
+          // valor
+          if (r.valorCentavos === 0) {
+            els.valor.textContent = "em aberto";
+            els.valorSub.innerHTML = '<span class="warn">valor 0000000000</span> — quem paga define o valor';
+          } else {
+            els.valor.textContent = fmtBRL(r.valor);
+            els.valorSub.textContent = r.valorCentavos.toLocaleString("pt-BR") + " centavos codificados";
+          }
+
+          // vencimento + fator
+          if (!r.vencimento) {
+            els.vencimento.textContent = "sem vencimento";
+            els.vencimentoSub.innerHTML = '<span class="warn">fator 0000</span> — boleto sem data definida';
+            els.fator.textContent = "0000";
+            els.fatorSub.textContent = "nenhuma data codificada";
+          } else {
+            els.vencimento.textContent = fmtData(r.vencimento.data);
+            var rel = relacaoComHoje(r.vencimento.data);
+            els.vencimentoSub.innerHTML = rel.indexOf("vencido") === 0 || rel.indexOf("venceu") === 0
+              ? '<span class="warn">' + escapar(rel) + "</span>"
+              : escapar(rel);
+            els.fator.textContent = String(r.fator).padStart(4, "0");
+            var sub = "ciclo " + r.vencimento.ciclo +
+              (r.vencimento.ciclo === "atual" ? " (reinício em 22/02/2025)" : " (base 07/10/1997)");
+            if (r.vencimento.alternativa) {
+              sub += " · no outro ciclo seria " + fmtData(r.vencimento.alternativa);
+            }
+            els.fatorSub.textContent = sub;
+          }
+
+          // banco
+          if (r.bancoNome) {
+            els.banco.innerHTML = escapar(r.bancoNome) + ' <span class="code">(' + escapar(r.bancoCodigo) + ")</span>";
+            els.bancoSub.textContent = "código " + r.bancoCodigo + " na compensação";
+          } else {
+            els.banco.innerHTML = '<span class="code">código</span> ' + escapar(r.bancoCodigo);
+            els.bancoSub.textContent = "banco fora da lista de códigos principais";
+          }
+
+          // validação
+          els.checks.innerHTML =
+            linhaCheck("Campo 1", "banco + moeda + início do campo livre · módulo 10", r.validacao.campo1) +
+            linhaCheck("Campo 2", "campo livre (continuação) · módulo 10", r.validacao.campo2) +
+            linhaCheck("Campo 3", "campo livre (final) · módulo 10", r.validacao.campo3) +
+            linhaCheck("DAC", "dígito do código de barras · módulo 11", r.validacao.dac);
+
+          // campos
+          els.camposNote.textContent = r.tipo === "linha_digitavel"
+            ? "Entrada reconhecida como linha digitável (47 dígitos). O código de barras foi reconstruído dela."
+            : "Entrada reconhecida como código de barras (44 dígitos). A linha digitável foi gerada a partir dele.";
+          var moedaNome = r.moeda === "9" ? "9 — Real (BRL)" : r.moeda + " — moeda fora do padrão (9 = Real)";
+          var campos = [
+            ["banco", r.bancoCodigo + (r.bancoNome ? ' <span class="dim">' + escapar(r.bancoNome) + "</span>" : "")],
+            ["moeda", escapar(moedaNome)],
+            ["DAC (módulo 11)", '<span class="hl">' + r.dac + "</span>"],
+            ["fator de vencimento", String(r.fator).padStart(4, "0") +
+              (r.vencimento ? ' <span class="dim">→ ' + fmtData(r.vencimento.data) + "</span>" : ' <span class="dim">→ sem vencimento</span>')],
+            ["valor (10 dígitos)", r.codigoBarras.slice(9, 19) +
+              ' <span class="dim">→ ' + (r.valorCentavos === 0 ? "em aberto" : escapar(fmtBRL(r.valor))) + "</span>"],
+            ["campo livre (25)", escapar(r.campoLivre)],
+            ["tipo de entrada", r.tipo === "linha_digitavel" ? "linha digitável · 47 dígitos" : "código de barras · 44 dígitos"]
+          ];
+          els.campos.innerHTML = campos.map(function (c) {
+            return '<div class="field-row"><span class="fk">' + escapar(c[0]) + '</span><span class="fv">' + c[1] + "</span></div>";
+          }).join("");
+
+          els.codigoBarras.textContent = r.codigoBarras;
+          els.linhaDigitavel.textContent = r.linhaFormatada;
+          els.barcodeSvg.innerHTML = svgCodigoBarras(r.codigoBarras);
+
+          var json = {
+            tipo_entrada: r.tipo,
+            banco: { codigo: r.bancoCodigo, nome: r.bancoNome },
+            moeda: r.moeda,
+            valor: r.valorCentavos === 0 ? null : r.valor,
+            valor_formatado: r.valorCentavos === 0 ? null : fmtBRL(r.valor),
+            fator_vencimento: r.fator,
+            vencimento: r.vencimento ? isoData(r.vencimento.data) : null,
+            campo_livre: r.campoLivre,
+            codigo_barras: r.codigoBarras,
+            linha_digitavel: r.linhaDigitavel,
+            linha_digitavel_formatada: r.linhaFormatada,
+            validacao: {
+              campo1_dv: { informado: r.validacao.campo1.informado, calculado: r.validacao.campo1.calculado, valido: r.validacao.campo1.informado === r.validacao.campo1.calculado },
+              campo2_dv: { informado: r.validacao.campo2.informado, calculado: r.validacao.campo2.calculado, valido: r.validacao.campo2.informado === r.validacao.campo2.calculado },
+              campo3_dv: { informado: r.validacao.campo3.informado, calculado: r.validacao.campo3.calculado, valido: r.validacao.campo3.informado === r.validacao.campo3.calculado },
+              dac: { informado: r.validacao.dac.informado, calculado: r.validacao.dac.calculado, valido: r.validacao.dac.informado === r.validacao.dac.calculado },
+              valido: r.validacao.valido
+            }
+          };
+          els.json.textContent = JSON.stringify(json, null, 2);
+        }
+
+        function atualizar() {
+          var digitos = els.entrada.value.replace(/\D/g, "");
+          var n = digitos.length;
+          els.contador.textContent =
+            n + (n === 1 ? " dígito" : " dígitos") +
+            (n === 47 ? " — linha digitável" : n === 44 ? " — código de barras" : " (esperado: 47 ou 44)");
+          els.contador.className = "digit-count" + (n === 47 || n === 44 ? " ok" : "");
+
+          if (n === 0) {
+            ultimo = null;
+            els.resultado.classList.add("hidden");
+            definirStatus("waiting", "…", "Aguardando um boleto para decodificar.");
+            return;
+          }
+          var r = decodificar(digitos);
+          if (!r) {
+            ultimo = null;
+            els.resultado.classList.add("hidden");
+            definirStatus("waiting", "…",
+              n < 44
+                ? "Ainda faltam dígitos: um boleto tem 47 (linha digitável) ou 44 (código de barras). Você colou " + n + "."
+                : "Dígitos demais: um boleto tem 47 (linha digitável) ou 44 (código de barras). Você colou " + n + " — confira se não veio texto junto.");
+            return;
+          }
+          renderizar(r);
+        }
+
+        /* ---------- copiar ---------- */
+
+        function copiar(texto, botao) {
+          var original = botao.textContent;
+          function feito(ok) {
+            botao.textContent = ok ? "copiado ✓" : "não deu — selecione e copie";
+            setTimeout(function () { botao.textContent = original; }, 1800);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(function () { feito(true); }, function () { feito(false); });
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = texto;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            feito(ok);
+          }
+        }
+
+        document.querySelectorAll("[data-copy]").forEach(function (botao) {
+          botao.addEventListener("click", function () {
+            if (!ultimo) return;
+            var alvo = botao.getAttribute("data-copy");
+            if (alvo === "codigo-barras") copiar(ultimo.codigoBarras, botao);
+            else if (alvo === "linha-digitavel") copiar(ultimo.linhaFormatada, botao);
+            else if (alvo === "json") copiar(els.json.textContent, botao);
+          });
+        });
+
+        /* ---------- eventos ---------- */
+
+        els.entrada.addEventListener("input", atualizar);
+        document.getElementById("btn-exemplo").addEventListener("click", function () {
+          els.entrada.value = EXEMPLO;
+          atualizar();
+          els.entrada.focus();
+        });
+        document.getElementById("btn-limpar").addEventListener("click", function () {
+          els.entrada.value = "";
+          atualizar();
+          els.entrada.focus();
+        });
+
+        // abre já com o exemplo decodificado
+        els.entrada.value = EXEMPLO;
+        atualizar();
+      })();
+    </script>
+  </body>
+</html>
