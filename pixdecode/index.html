@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>pixdecode — decodificador PIX no navegador</title>
+    <meta name="description" content="Cole um código PIX copia-e-cola e veja recebedor, chave, valor, TxID e a validação do CRC16. Tudo no seu navegador, sem back-end." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#060a08;
+        --bg2:#0a100d;
+        --panel:#0c1410;
+        --panel2:#0f1a14;
+        --line:#1d3227;
+        --line-bright:#2b4a3a;
+        --green:#2eff8f;
+        --green-dim:#17c964;
+        --green-deep:#0a3d24;
+        --text:#d7e8dd;
+        --muted:#8fb3a0;
+        --faint:#5c7a6a;
+        --amber:#ffc857;
+        --red:#ff6b6b;
+        --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;
+        background:
+          radial-gradient(900px 480px at 85% -10%, rgba(46,255,143,.09), transparent 60%),
+          radial-gradient(700px 420px at -10% 30%, rgba(46,255,143,.05), transparent 55%),
+          var(--bg);
+        color:var(--text);
+        font-family:var(--mono);
+        -webkit-font-smoothing:antialiased;
+      }
+      body::before{
+        content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+        background-image:linear-gradient(rgba(46,255,143,.025) 1px, transparent 1px),linear-gradient(90deg, rgba(46,255,143,.025) 1px, transparent 1px);
+        background-size:44px 44px;
+        mask-image:radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 100%);
+      }
+      .wrap{position:relative; z-index:1; max-width:1120px; margin:0 auto; padding:28px 20px 64px}
+
+      /* ---------- topo ---------- */
+      .prompt-line{font-size:13px; color:var(--faint); margin:0 0 14px; overflow-wrap:anywhere}
+      .prompt-line .user{color:var(--green-dim)}
+      .prompt-line .cmd{color:var(--text)}
+      .cursor{display:inline-block; width:9px; height:16px; background:var(--green); vertical-align:-3px; margin-left:5px; animation:blink 1.1s steps(1) infinite}
+      @keyframes blink{50%{opacity:0}}
+      @media (prefers-reduced-motion: reduce){.cursor{animation:none} html{scroll-behavior:auto}}
+
+      h1{font-size:clamp(38px,7vw,64px); line-height:1.02; margin:0; font-weight:800; letter-spacing:-.02em}
+      h1 .slash{color:var(--green)}
+      h1 .dim{color:var(--faint); font-weight:500}
+      .lede{margin:16px 0 0; max-width:640px; font-size:15px; line-height:1.65; color:var(--muted)}
+      .lede strong{color:var(--text); font-weight:700}
+      .lede code{color:var(--green); background:rgba(46,255,143,.08); padding:1px 6px; border-radius:4px; font-size:.92em}
+
+      .privacy{
+        display:flex; gap:10px; align-items:flex-start;
+        margin:22px 0 0; padding:13px 16px; max-width:640px;
+        border:1px solid var(--line); border-radius:10px; background:rgba(46,255,143,.04);
+        font-size:13px; line-height:1.6; color:var(--muted);
+      }
+      .privacy svg{flex:none; margin-top:2px}
+      .privacy strong{color:var(--green); font-weight:700}
+
+      /* ---------- layout principal ---------- */
+      .grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; margin-top:34px; align-items:start}
+      @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+      .panel{border:1px solid var(--line); border-radius:14px; background:linear-gradient(180deg,var(--panel2),var(--panel)); overflow:hidden}
+      .panel-head{
+        display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+        padding:12px 16px; border-bottom:1px solid var(--line);
+        font-size:12px; color:var(--faint);
+      }
+      .dot{width:11px; height:11px; border-radius:50%; flex:none}
+      .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+      .panel-head .title{margin-left:6px; color:var(--muted); overflow-wrap:anywhere}
+      .panel-body{padding:18px}
+
+      label.field-label{display:block; font-size:12px; color:var(--faint); margin-bottom:9px}
+      label.field-label .ps{color:var(--green)}
+      textarea{
+        width:100%; min-height:168px; resize:vertical;
+        background:#050807; color:var(--green);
+        border:1px solid var(--line); border-radius:10px;
+        padding:14px; font-family:var(--mono); font-size:13.5px; line-height:1.65;
+        word-break:break-all; outline:none; transition:border-color .15s, box-shadow .15s;
+      }
+      textarea::placeholder{color:var(--faint)}
+      textarea:focus{border-color:var(--green-dim); box-shadow:0 0 0 3px rgba(46,255,143,.14)}
+      .char-count{font-size:11.5px; color:var(--faint); margin-top:8px; text-align:right}
+
+      .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+      button{
+        font-family:var(--mono); font-size:14px; font-weight:700;
+        border-radius:9px; padding:12px 18px; min-height:46px; cursor:pointer;
+        transition:transform .08s, background .15s, border-color .15s, color .15s;
+      }
+      button:active{transform:translateY(1px)}
+      .btn-primary{background:var(--green); color:#04140b; border:1px solid var(--green)}
+      .btn-primary:hover{background:#5cffab}
+      .btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line-bright)}
+      .btn-ghost:hover{color:var(--green); border-color:var(--green-dim)}
+      .hint{font-size:11.5px; color:var(--faint); margin-top:12px; line-height:1.6}
+      .hint kbd{border:1px solid var(--line-bright); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-family:var(--mono); font-size:11px; color:var(--muted)}
+
+      /* ---------- resultado ---------- */
+      .empty{padding:34px 6px; text-align:center; color:var(--faint); font-size:13.5px; line-height:1.7}
+      .empty .big{font-size:26px; color:var(--line-bright); display:block; margin-bottom:8px}
+
+      .seals{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px}
+      .seal{
+        display:inline-flex; align-items:center; gap:7px;
+        font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; border:1px solid;
+      }
+      .seal.ok{color:var(--green); border-color:rgba(46,255,143,.45); background:rgba(46,255,143,.08)}
+      .seal.bad{color:var(--red); border-color:rgba(255,107,107,.5); background:rgba(255,107,107,.08)}
+      .seal.neutral{color:var(--amber); border-color:rgba(255,200,87,.4); background:rgba(255,200,87,.07)}
+      .seal.info{color:var(--muted); border-color:var(--line-bright); background:rgba(143,179,160,.06)}
+
+      .amount-label{font-size:11.5px; color:var(--faint); letter-spacing:.08em; text-transform:uppercase}
+      .amount{font-size:clamp(34px,6vw,46px); font-weight:800; color:var(--green); line-height:1.15; margin:4px 0 2px; overflow-wrap:anywhere}
+      .amount.none{color:var(--muted); font-size:clamp(22px,4.5vw,30px)}
+      .receiver{font-size:17px; font-weight:700; color:var(--text); margin-top:10px; overflow-wrap:anywhere}
+      .receiver-sub{font-size:13px; color:var(--muted); margin-top:3px; overflow-wrap:anywhere}
+
+      .rows{margin-top:20px; border-top:1px dashed var(--line)}
+      .row{display:grid; grid-template-columns:128px minmax(0,1fr); gap:12px; padding:11px 0; border-bottom:1px dashed var(--line); font-size:13.5px}
+      @media (max-width:480px){.row{grid-template-columns:104px minmax(0,1fr)}}
+      .row .k{color:var(--faint)}
+      .row .v{color:var(--text); overflow-wrap:anywhere; line-height:1.55}
+      .row .v .tag{color:var(--faint); font-size:12px}
+      .copy-btn{
+        margin-left:8px; padding:3px 9px; min-height:28px; font-size:11px; font-weight:500;
+        background:transparent; color:var(--muted); border:1px solid var(--line-bright); border-radius:6px; vertical-align:1px;
+      }
+      .copy-btn:hover{color:var(--green); border-color:var(--green-dim)}
+
+      .error-box{
+        border:1px solid rgba(255,107,107,.45); background:rgba(255,107,107,.06);
+        border-radius:10px; padding:15px 16px; font-size:13.5px; line-height:1.65; color:#ffb3b3;
+      }
+      .error-box .err-head{color:var(--red); font-weight:800; display:block; margin-bottom:5px}
+      .warn-box{
+        margin-top:16px; border:1px solid rgba(255,200,87,.4); background:rgba(255,200,87,.05);
+        border-radius:10px; padding:13px 15px; font-size:13px; line-height:1.65; color:#f0d9a8;
+      }
+      .warn-box strong{color:var(--amber)}
+
+      .json-actions{margin-top:18px; display:flex; gap:10px; flex-wrap:wrap}
+      details.json{margin-top:14px}
+      details.json summary{cursor:pointer; font-size:12.5px; color:var(--muted); padding:8px 0; min-height:36px; display:flex; align-items:center}
+      details.json summary:hover{color:var(--green)}
+      pre.json-out{
+        margin:6px 0 0; padding:14px; background:#050807; border:1px solid var(--line); border-radius:10px;
+        font-size:12px; line-height:1.6; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere;
+      }
+
+      /* ---------- TLV bruto ---------- */
+      .tlv-section{margin-top:20px}
+      .tlv-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+      .tlv-head h2{font-size:17px; margin:0; font-weight:800}
+      .tlv-head h2 .ps{color:var(--green)}
+      .tlv-head p{margin:0; font-size:12.5px; color:var(--faint); line-height:1.6}
+      .tlv-table{width:100%; border-collapse:collapse; font-size:12.5px; margin-top:12px}
+      .tlv-table th{text-align:left; color:var(--faint); font-weight:500; padding:8px 10px; border-bottom:1px solid var(--line-bright); white-space:nowrap}
+      .tlv-table td{padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.55}
+      .tlv-table td.id{color:var(--green); font-weight:700; white-space:nowrap}
+      .tlv-table td.len{color:var(--faint); white-space:nowrap}
+      .tlv-table td.name{color:var(--muted); white-space:nowrap}
+      .tlv-table td.val{color:var(--text); overflow-wrap:anywhere; word-break:break-all}
+      .tlv-table tr.sub td.id{padding-left:26px; color:var(--green-dim)}
+      .tlv-table tr.sub td.name{color:var(--faint)}
+      @media (max-width:640px){
+        .tlv-table th.name,.tlv-table td.name{display:none}
+        .tlv-table td,.tlv-table th{padding:8px 6px}
+      }
+
+      /* ---------- como funciona / rodapé ---------- */
+      .how{margin-top:44px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+      @media (max-width:860px){.how{grid-template-columns:minmax(0,1fr)}}
+      .how .card{border:1px solid var(--line); border-radius:12px; padding:18px; background:rgba(12,20,16,.6)}
+      .how .num{color:var(--green); font-weight:800; font-size:13px}
+      .how h3{margin:8px 0 8px; font-size:15px}
+      .how p{margin:0; font-size:13px; line-height:1.7; color:var(--muted)}
+      .how code{color:var(--green); font-size:.92em}
+
+      footer{margin-top:48px; padding-top:20px; border-top:1px solid var(--line); font-size:12.5px; color:var(--faint); line-height:1.8}
+      footer a{color:var(--muted); text-decoration:none; border-bottom:1px dotted var(--line-bright); padding:4px 0}
+      footer a:hover{color:var(--green)}
+      .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="prompt-line"><span class="user">tom@informeai</span>:~$ <span class="cmd">pixdecode --web</span><span class="cursor" aria-hidden="true"></span></p>
+
+      <h1>pix<span class="slash">decode</span> <span class="dim">web</span></h1>
+      <p class="lede">
+        Cole um código PIX <strong>copia-e-cola</strong> e veja o que tem dentro dele:
+        recebedor, chave, valor, descrição, TxID — e se o <code>CRC16</code> confere.
+        É a versão web da CLI em Go, rodando <strong>100% no front</strong>, sem back-end.
+      </p>
+
+      <div class="privacy" role="note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2eff8f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span><strong>Nada sai do seu navegador.</strong> O parse e a validação acontecem aqui, nesta página — nenhuma chave PIX é enviada para servidor algum.</span>
+      </div>
+
+      <div class="grid">
+        <!-- entrada -->
+        <section class="panel" aria-labelledby="input-title">
+          <div class="panel-head">
+            <span class="dot r" aria-hidden="true"></span><span class="dot y" aria-hidden="true"></span><span class="dot g" aria-hidden="true"></span>
+            <span class="title" id="input-title">~/pixdecode — entrada</span>
+          </div>
+          <div class="panel-body">
+            <label class="field-label" for="payload"><span class="ps">$</span> cole o código copia-e-cola:</label>
+            <textarea id="payload" spellcheck="false" autocomplete="off" autocapitalize="off"
+              placeholder="00020101021126680014br.gov.bcb.pix01…"></textarea>
+            <div class="char-count"><span id="char-count">0</span> caracteres</div>
+
+            <div class="actions">
+              <button type="button" class="btn-primary" id="btn-decode">▶ decodificar</button>
+              <button type="button" class="btn-ghost" id="btn-example">usar exemplo</button>
+              <button type="button" class="btn-ghost" id="btn-clear">limpar</button>
+            </div>
+            <p class="hint">Dica: colar o código já decodifica na hora. Ou aperte <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</p>
+          </div>
+        </section>
+
+        <!-- saída -->
+        <section class="panel" aria-labelledby="output-title">
+          <div class="panel-head">
+            <span class="dot r" aria-hidden="true"></span><span class="dot y" aria-hidden="true"></span><span class="dot g" aria-hidden="true"></span>
+            <span class="title" id="output-title">~/pixdecode — saída</span>
+          </div>
+          <div class="panel-body">
+            <div id="result" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TLV bruto -->
+      <section class="tlv-section panel" id="tlv-section" hidden aria-labelledby="tlv-title">
+        <div class="panel-body">
+          <div class="tlv-head">
+            <h2 id="tlv-title"><span class="ps">$</span> campos TLV</h2>
+            <p>Cada campo é <strong>ID</strong> (2 dígitos) + <strong>tamanho</strong> (2 dígitos) + valor. É assim que o BR Code guarda tudo.</p>
+          </div>
+          <table class="tlv-table">
+            <thead>
+              <tr><th scope="col">ID</th><th scope="col">tam.</th><th scope="col" class="name">campo</th><th scope="col">valor</th></tr>
+            </thead>
+            <tbody id="tlv-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- como funciona -->
+      <section class="how" aria-label="Como funciona">
+        <div class="card">
+          <span class="num">01</span>
+          <h3>Parse TLV</h3>
+          <p>O copia-e-cola é um <strong>BR Code</strong> (padrão EMV): uma sequência de campos <code>ID + tamanho + valor</code>. O campo <code>26</code> guarda outro TLV dentro dele, com a chave PIX e a descrição.</p>
+        </div>
+        <div class="card">
+          <span class="num">02</span>
+          <h3>Validação CRC16</h3>
+          <p>O último campo, <code>63</code>, é um checksum <code>CRC16-CCITT</code> de todo o payload. Recalculamos e comparamos — se um dígito do valor for adulterado, o CRC não bate. É a mesma conferência que o app do banco faz.</p>
+        </div>
+        <div class="card">
+          <span class="num">03</span>
+          <h3>Estático × dinâmico</h3>
+          <p>No PIX <strong>estático</strong>, os dados vêm no próprio código. No <strong>dinâmico</strong>, o payload traz só uma URL de cobrança — e buscar os dados nela exige back-end com certificado. Aqui mostramos a URL.</p>
+        </div>
+      </section>
+
+      <footer>
+        <span class="ps" style="color:var(--green)">$</span> pixdecode — CLI em Go, zero dependências, só stdlib.
+        Esta página é o mesmo parser portado para o navegador.<br />
+        feito por <a href="https://informeai.com.br" target="_blank" rel="noopener">Wellington Gadelha · informeai.com.br</a>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var EXAMPLE = "00020101021126680014br.gov.bcb.pix0127contato.informeai@gmail.com0215teste pixdecode520400005303986540510.505802BR5918WELLINGTON GADELHA6007MOSSORO62110507TX123456304BC35";
+
+        var FIELD_NAMES = {
+          "00": "Payload Format Indicator",
+          "01": "Point of Initiation Method",
+          "26": "Merchant Account Information (PIX)",
+          "52": "Merchant Category Code",
+          "53": "Transaction Currency",
+          "54": "Transaction Amount",
+          "55": "Tip or Convenience Indicator",
+          "56": "Value of Convenience Fee (fixo)",
+          "57": "Value of Convenience Fee (%)",
+          "58": "Country Code",
+          "59": "Merchant Name",
+          "60": "Merchant City",
+          "61": "Postal Code",
+          "62": "Additional Data Field",
+          "63": "CRC16"
+        };
+        var SUB26_NAMES = {
+          "00": "GUI",
+          "01": "Chave PIX",
+          "02": "Descrição",
+          "25": "URL da cobrança"
+        };
+        var SUB62_NAMES = {
+          "05": "TxID",
+          "50": "Payment System specific"
+        };
+        var CURRENCIES = { "986": "BRL — Real brasileiro", "840": "USD — Dólar", "978": "EUR — Euro" };
+
+        var textarea = document.getElementById("payload");
+        var resultEl = document.getElementById("result");
+        var charCount = document.getElementById("char-count");
+        var tlvSection = document.getElementById("tlv-section");
+        var tlvBody = document.getElementById("tlv-body");
+        var lastJSON = null;
+
+        /* ---------- CRC16 CCITT-FALSE (poly 0x1021, init 0xFFFF) ---------- */
+        function crc16(str) {
+          var crc = 0xffff;
+          for (var i = 0; i < str.length; i++) {
+            crc ^= str.charCodeAt(i) << 8;
+            for (var j = 0; j < 8; j++) {
+              crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+            }
+          }
+          return crc.toString(16).toUpperCase().padStart(4, "0");
+        }
+
+        /* ---------- parser TLV ---------- */
+        function parseTLV(str, context) {
+          var fields = [];
+          var pos = 0;
+          while (pos < str.length) {
+            if (pos + 4 > str.length) {
+              throw new Error("Payload truncado na posição " + pos + " (" + context + "): faltam dígitos de ID/tamanho.");
+            }
+            var id = str.slice(pos, pos + 2);
+            var lenStr = str.slice(pos + 2, pos + 4);
+            if (!/^\d{2}$/.test(id) || !/^\d{2}$/.test(lenStr)) {
+              throw new Error("Campo inválido na posição " + pos + " (" + context + "): esperado ID e tamanho numéricos, veio \"" + str.slice(pos, pos + 4) + "\".");
+            }
+            var len = parseInt(lenStr, 10);
+            var start = pos + 4;
+            if (start + len > str.length) {
+              throw new Error("Campo " + id + " declara " + len + " caracteres, mas o payload acaba antes (posição " + pos + ").");
+            }
+            fields.push({ id: id, len: len, value: str.slice(start, start + len) });
+            pos = start + len;
+          }
+          return fields;
+        }
+
+        function getField(fields, id) {
+          for (var i = 0; i < fields.length; i++) {
+            if (fields[i].id === id) return fields[i].value;
+          }
+          return null;
+        }
+
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function formatBRL(amountStr) {
+          var n = parseFloat(amountStr);
+          if (isNaN(n)) return null;
+          return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        }
+
+        function keyType(key) {
+          if (!key) return null;
+          if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(key)) return "e-mail";
+          if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(key)) return "aleatória (EVP)";
+          var digits = key.replace(/\D/g, "");
+          if (/^\+55\d{10,11}$/.test(key)) return "telefone";
+          if (/^\d{11}$/.test(digits) && key === digits) return "CPF ou telefone";
+          if (/^\d{14}$/.test(digits) && key === digits) return "CNPJ";
+          return null;
+        }
+
+        function row(label, valueHTML) {
+          return '<div class="row"><span class="k">' + esc(label) + '</span><span class="v">' + valueHTML + "</span></div>";
+        }
+
+        function copyBtn(text, label) {
+          return '<button type="button" class="copy-btn" data-copy="' + esc(text) + '" aria-label="Copiar ' + esc(label) + '">copiar</button>';
+        }
+
+        function renderEmpty() {
+          lastJSON = null;
+          tlvSection.hidden = true;
+          resultEl.innerHTML =
+            '<div class="empty"><span class="big">⌁</span>' +
+            "Cole um código PIX copia-e-cola ao lado<br />e aperte <strong>decodificar</strong>.<br />" +
+            '<span style="font-size:12px">Ou clique em “usar exemplo” para ver funcionando.</span></div>';
+        }
+
+        function renderError(msg) {
+          lastJSON = null;
+          tlvSection.hidden = true;
+          resultEl.innerHTML =
+            '<div class="error-box"><span class="err-head">✗ não consegui decodificar</span>' +
+            esc(msg) +
+            '<br /><span style="color:var(--muted); font-size:12.5px">Confira se o código foi colado inteiro, sem espaços ou quebras no meio.</span></div>';
+        }
+
+        function decode(raw) {
+          var payload = (raw || "").trim();
+          if (!payload) { renderEmpty(); return; }
+
+          var fields;
+          try {
+            fields = parseTLV(payload, "payload principal");
+          } catch (e) {
+            renderError(e.message);
+            return;
+          }
+
+          var format = getField(fields, "00");
+          if (format !== "01") {
+            renderError("Isso não parece um BR Code: o primeiro campo deveria ser 00 = \"01\" (Payload Format Indicator), mas veio " +
+              (format === null ? "ausente" : '"' + format + '"') + ".");
+            return;
+          }
+
+          /* subcampos */
+          var mai = getField(fields, "26");
+          var sub26 = [];
+          if (mai !== null) {
+            try { sub26 = parseTLV(mai, "campo 26"); } catch (e) { /* mantém vazio, mostra bruto */ }
+          }
+          var adf = getField(fields, "62");
+          var sub62 = [];
+          if (adf !== null) {
+            try { sub62 = parseTLV(adf, "campo 62"); } catch (e) { /* idem */ }
+          }
+
+          var gui = getField(sub26, "00");
+          var key = getField(sub26, "01");
+          var description = getField(sub26, "02");
+          var url = getField(sub26, "25");
+          var txid = getField(sub62, "05");
+          var initiation = getField(fields, "01");
+          var mcc = getField(fields, "52");
+          var currency = getField(fields, "53");
+          var amount = getField(fields, "54");
+          var country = getField(fields, "58");
+          var name = getField(fields, "59");
+          var city = getField(fields, "60");
+          var postal = getField(fields, "61");
+          var crcField = getField(fields, "63");
+
+          var isDynamic = initiation === "12" || !!url;
+          var typeLabel = isDynamic ? "PIX dinâmico" : "PIX estático";
+
+          /* CRC: calculado sobre tudo até "6304" inclusive */
+          var crcValid = null, crcExpected = null;
+          if (crcField !== null && payload.length >= 8) {
+            crcExpected = crc16(payload.slice(0, payload.length - 4));
+            crcValid = crcExpected === crcField.toUpperCase();
+          }
+
+          /* ---------- selos ---------- */
+          var seals = "";
+          if (crcValid === true) {
+            seals += '<span class="seal ok">✓ CRC16 ' + esc(crcField.toUpperCase()) + " válido</span>";
+          } else if (crcValid === false) {
+            seals += '<span class="seal bad">✗ CRC16 inválido — esperado ' + esc(crcExpected) + ", veio " + esc(crcField.toUpperCase()) + "</span>";
+          } else {
+            seals += '<span class="seal neutral">! sem campo CRC16 (63)</span>';
+          }
+          seals += '<span class="seal info">' + esc(typeLabel) + "</span>";
+          if (gui && gui.toLowerCase() !== "br.gov.bcb.pix") {
+            seals += '<span class="seal neutral">GUI: ' + esc(gui) + "</span>";
+          }
+
+          /* ---------- valor + recebedor ---------- */
+          var amountHTML;
+          if (amount !== null) {
+            var formatted = formatBRL(amount);
+            amountHTML = '<div class="amount-label">valor</div><div class="amount">' +
+              esc(formatted || amount) + "</div>";
+          } else if (isDynamic) {
+            amountHTML = '<div class="amount-label">valor</div><div class="amount none">definido na cobrança</div>';
+          } else {
+            amountHTML = '<div class="amount-label">valor</div><div class="amount none">quem paga define</div>';
+          }
+
+          var receiverHTML = "";
+          if (name) {
+            receiverHTML = '<div class="receiver">' + esc(name) + "</div>" +
+              '<div class="receiver-sub">' + esc([city, country].filter(Boolean).join(" · ")) + "</div>";
+          }
+
+          /* ---------- linhas de detalhe ---------- */
+          var rows = "";
+          if (key) {
+            var kt = keyType(key);
+            rows += row("chave PIX", esc(key) + (kt ? ' <span class="tag">(' + esc(kt) + ")</span>" : "") + copyBtn(key, "chave PIX"));
+          }
+          if (url) {
+            var fullUrl = /^https?:\/\//i.test(url) ? url : "https://" + url;
+            rows += row("URL cobrança", esc(url) + copyBtn(fullUrl, "URL da cobrança"));
+          }
+          if (description) rows += row("descrição", esc(description));
+          if (txid) rows += row("TxID", esc(txid) + (txid === "***" ? ' <span class="tag">(sem identificador)</span>' : "") + copyBtn(txid, "TxID"));
+          if (name) rows += row("recebedor", esc(name));
+          if (city) rows += row("cidade", esc(city));
+          if (postal) rows += row("CEP", esc(postal));
+          if (country) rows += row("país", esc(country));
+          if (currency) {
+            rows += row("moeda", esc(currency) + (CURRENCIES[currency] ? ' <span class="tag">(' + esc(CURRENCIES[currency]) + ")</span>" : ""));
+          }
+          if (mcc) rows += row("categoria (MCC)", esc(mcc) + (mcc === "0000" ? ' <span class="tag">(não informada)</span>' : ""));
+          if (initiation) {
+            rows += row("uso", esc(initiation) + ' <span class="tag">(' +
+              (initiation === "11" ? "reutilizável" : initiation === "12" ? "uso único" : "desconhecido") + ")</span>");
+          }
+          if (gui) rows += row("GUI", esc(gui));
+
+          var warn = "";
+          if (crcValid === false) {
+            warn = '<div class="warn-box"><strong>Atenção:</strong> o CRC16 não confere. O código pode ter sido adulterado ou copiado incompleto — não pague sem conferir com quem emitiu.</div>';
+          } else if (isDynamic) {
+            warn = '<div class="warn-box"><strong>PIX dinâmico:</strong> valor, vencimento e recebedor ficam na URL de cobrança. Consultá-la exige back-end com certificado mTLS (padrão do Banco Central) — por isso aqui mostramos só o que está no payload.</div>';
+          }
+
+          /* ---------- JSON ---------- */
+          lastJSON = {
+            tipo: isDynamic ? "dinamico" : "estatico",
+            recebedor: name, cidade: city, pais: country, cep: postal,
+            chave: key, tipoChave: keyType(key), descricao: description,
+            urlCobranca: url, valor: amount !== null ? parseFloat(amount) : null,
+            moeda: currency, txid: txid, mcc: mcc, gui: gui,
+            crc16: crcField ? crcField.toUpperCase() : null,
+            crcValido: crcValid
+          };
+          Object.keys(lastJSON).forEach(function (k) { if (lastJSON[k] === null) delete lastJSON[k]; });
+
+          resultEl.innerHTML =
+            '<div class="seals">' + seals + "</div>" +
+            amountHTML + receiverHTML +
+            (rows ? '<div class="rows">' + rows + "</div>" : "") +
+            warn +
+            '<div class="json-actions">' +
+              '<button type="button" class="btn-ghost" id="btn-copy-json">copiar JSON</button>' +
+            "</div>" +
+            '<details class="json"><summary>ver como JSON</summary>' +
+              '<pre class="json-out">' + esc(JSON.stringify(lastJSON, null, 2)) + "</pre></details>";
+
+          /* ---------- tabela TLV ---------- */
+          var trows = "";
+          fields.forEach(function (f) {
+            trows += '<tr><td class="id">' + esc(f.id) + '</td><td class="len">' + f.len +
+              '</td><td class="name">' + esc(FIELD_NAMES[f.id] || "campo " + f.id) +
+              '</td><td class="val">' + esc(f.value) + "</td></tr>";
+            var subs = f.id === "26" ? sub26 : f.id === "62" ? sub62 : null;
+            var names = f.id === "26" ? SUB26_NAMES : SUB62_NAMES;
+            if (subs) {
+              subs.forEach(function (s) {
+                trows += '<tr class="sub"><td class="id">↳ ' + esc(s.id) + '</td><td class="len">' + s.len +
+                  '</td><td class="name">' + esc(names[s.id] || "subcampo " + s.id) +
+                  '</td><td class="val">' + esc(s.value) + "</td></tr>";
+              });
+            }
+          });
+          tlvBody.innerHTML = trows;
+          tlvSection.hidden = false;
+
+          bindCopyButtons();
+        }
+
+        function flashCopied(btn) {
+          var original = btn.textContent;
+          btn.textContent = "copiado ✓";
+          setTimeout(function () { btn.textContent = original; }, 1600);
+        }
+
+        function copyText(text, btn) {
+          function done() { if (btn) flashCopied(btn); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+          } else { fallback(); }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) { /* sem clipboard */ }
+            document.body.removeChild(ta);
+          }
+        }
+
+        function bindCopyButtons() {
+          var btns = resultEl.querySelectorAll("[data-copy]");
+          Array.prototype.forEach.call(btns, function (b) {
+            b.addEventListener("click", function () { copyText(b.getAttribute("data-copy"), b); });
+          });
+          var jsonBtn = document.getElementById("btn-copy-json");
+          if (jsonBtn) {
+            jsonBtn.addEventListener("click", function () {
+              if (lastJSON) copyText(JSON.stringify(lastJSON, null, 2), jsonBtn);
+            });
+          }
+        }
+
+        function updateCount() {
+          charCount.textContent = String(textarea.value.trim().length);
+        }
+
+        document.getElementById("btn-decode").addEventListener("click", function () {
+          decode(textarea.value);
+        });
+        document.getElementById("btn-example").addEventListener("click", function () {
+          textarea.value = EXAMPLE;
+          updateCount();
+          decode(EXAMPLE);
+        });
+        document.getElementById("btn-clear").addEventListener("click", function () {
+          textarea.value = "";
+          updateCount();
+          renderEmpty();
+          textarea.focus();
+        });
+        textarea.addEventListener("input", updateCount);
+        textarea.addEventListener("paste", function () {
+          setTimeout(function () { updateCount(); decode(textarea.value); }, 0);
+        });
+        textarea.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") decode(textarea.value);
+        });
+
+        /* abre já com o exemplo decodificado, para ver como fica */
+        textarea.value = EXAMPLE;
+        updateCount();
+        decode(EXAMPLE);
+      })();
+    </script>
+  </body>
+</html>
