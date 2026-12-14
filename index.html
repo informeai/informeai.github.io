@@ -132,6 +132,25 @@ pre.code .k{color:var(--cyan)} pre.code .s{color:var(--amber)} pre.code .c{color
 .stack-note{font-family:var(--mono);font-size:.8rem;color:var(--faint);margin-top:14px}
 .stack-note b{color:var(--green)}
 
+/* ferramentas */
+.tools{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.tools-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;background:var(--panel2);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.tools-bar .cmdline::before{content:"$ ";color:var(--green);font-weight:700}
+.tools-bar .count{margin-left:auto;color:var(--faint);font-size:.76rem}
+.tool{display:grid;grid-template-columns:1.15fr 1.6fr auto;gap:18px 34px;align-items:center;padding:26px 28px}
+.tool+.tool{border-top:1px solid var(--line)}
+.tool-name{font-family:var(--mono);font-weight:800;font-size:1.28rem;margin:0 0 6px}
+.tool-name .slash{color:var(--green)}
+.tool-status{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.72rem;color:var(--green);border:1px solid var(--green-dim);padding:3px 10px;border-radius:999px}
+.tool p{margin:0;color:var(--muted)}
+.tool p strong{color:var(--ink);font-weight:600}
+.tool .stackline{margin-top:14px}
+.tool-actions{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.tool-actions .btn{justify-content:center;white-space:nowrap}
+.tool-actions .src{font-family:var(--mono);font-size:.8rem;color:var(--muted);text-align:center;text-decoration:none;padding:6px}
+.tool-actions .src:hover{color:var(--green)}
+@media(max-width:860px){.tool{grid-template-columns:1fr;padding:22px}.tool-actions{flex-direction:row;flex-wrap:wrap;align-items:center}.tool-actions .btn{flex:1}}
+
 /* agora */
 .agora{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:760px){.agora{grid-template-columns:1fr}}
@@ -178,6 +197,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
       <a href="#sobre">./sobre</a>
       <a href="#cases">./cases</a>
       <a href="#stack">./stack</a>
+      <a href="#ferramentas">./ferramentas</a>
       <a href="#agora">./agora</a>
       <a href="#contato">./contato</a>
     </div>
@@ -218,6 +238,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
           <button class="chip" data-cmd="whoami">whoami</button>
           <button class="chip" data-cmd="stack">stack --main</button>
           <button class="chip" data-cmd="cases">ls ./cases</button>
+          <button class="chip" data-cmd="ferramentas">ls ./ferramentas</button>
           <button class="chip" data-cmd="contato">contato</button>
         </div>
       </div>
@@ -337,6 +358,30 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
     <p class="stack-note"><b>$</b> stack --dia-a-dia → <b>Go + React</b>, com Python e Node.js onde eles resolvem melhor.</p>
   </section>
 
+  <!-- FERRAMENTAS -->
+  <section id="ferramentas">
+    <div class="sec-head"><h2><span class="hash">#</span> ferramentas</h2><span class="path">~/ferramentas — utilitários que eu construí e deixei no ar</span></div>
+    <p class="sec-sub">Ferramenta boa é a que resolve um problema real sem pedir cadastro nem mandar seu dado para servidor nenhum. Estas rodam direto no seu navegador — é só abrir e usar.</p>
+    <div class="tools">
+      <div class="tools-bar"><span class="cmdline">ls ./ferramentas</span><span class="count">1 ferramenta no ar</span></div>
+      <article class="tool">
+        <div>
+          <h3 class="tool-name">pixdecode<span class="slash">/</span></h3>
+          <span class="tool-status"><span class="dot" aria-hidden="true"></span>no ar · gratuito</span>
+        </div>
+        <div>
+          <p>Cola o código <strong>PIX copia-e-cola</strong> e veja o que tem dentro dele: recebedor, chave, valor, descrição e TxID — com <strong>validação do CRC16</strong> para saber se o código foi adulterado. Nasceu como CLI em Go e virou página: a decodificação acontece <strong>100% no seu navegador</strong>, nada é enviado para servidor.</p>
+          <div class="stackline"><span>BR Code / EMV</span><span>CRC16</span><span>CLI em Go</span><span>sem backend</span></div>
+        </div>
+        <div class="tool-actions">
+          <a class="btn primary" href="/pixdecode">→ abrir ferramenta</a>
+          <a class="src" href="https://github.com/informeai/pixdecode" target="_blank" rel="noopener">código no GitHub ↗</a>
+        </div>
+      </article>
+    </div>
+    <p class="stack-note"><b>$</b> ls ./ferramentas → novas ferramentas entram aqui conforme saem do terminal para o ar.</p>
+  </section>
+
   <!-- AGORA -->
   <section id="agora">
     <div class="sec-head"><h2><span class="hash">#</span> agora</h2><span class="path">~/agora — atualizado em dez/2026</span></div>
@@ -411,6 +456,10 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
     cases: {
       cmd: "ls ./cases",
       out: "pagamentos/    <span class='amb'>pix · boleto · ted</span>\nobservabilidade/  agentes de telemetria\nmicrosservicos/   apis em cloud"
+    },
+    ferramentas: {
+      cmd: "ls ./ferramentas",
+      out: "<b>pixdecode/</b>  decodifica PIX copia-e-cola\n            valida CRC16 · roda no navegador\n            → <span class='cyn'>informeai.com.br/pixdecode</span>"
     },
     contato: {
       cmd: "contato",
