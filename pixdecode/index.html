@@ -161,6 +161,18 @@
       }
       .warn-box strong{color:var(--amber)}
 
+      .dynamic-box{
+        margin-top:16px; border:1px solid rgba(46,255,143,.4); background:rgba(46,255,143,.05);
+        border-radius:10px; padding:15px 16px;
+      }
+      .dynamic-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+      .dynamic-head strong{color:var(--green); font-size:14px}
+      .dynamic-head span{font-size:12.5px; color:var(--muted); line-height:1.55}
+      .dynamic-box button[disabled]{opacity:.55; cursor:wait}
+      #dynamic-result:empty{display:none}
+      #dynamic-result .error-box{margin-top:14px}
+      #dynamic-result .loading{margin-top:14px; font-size:13px; color:var(--muted)}
+      #dynamic-result .rows{margin-top:6px}
       .json-actions{margin-top:18px; display:flex; gap:10px; flex-wrap:wrap}
       details.json{margin-top:14px}
       details.json summary{cursor:pointer; font-size:12.5px; color:var(--muted); padding:8px 0; min-height:36px; display:flex; align-items:center}
@@ -213,12 +225,12 @@
       <p class="lede">
         Cole um código PIX <strong>copia-e-cola</strong> e veja o que tem dentro dele:
         recebedor, chave, valor, descrição, TxID — e se o <code>CRC16</code> confere.
-        É a versão web da CLI em Go, rodando <strong>100% no front</strong>, sem back-end.
+        É a versão web da CLI em Go: o PIX <strong>estático</strong> decodifica 100% no front; o <strong>dinâmico</strong> busca a cobrança na nossa API.
       </p>
 
       <div class="privacy" role="note">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2eff8f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <span><strong>Nada sai do seu navegador.</strong> O parse e a validação acontecem aqui, nesta página — nenhuma chave PIX é enviada para servidor algum.</span>
+        <span><strong>Estático: nada sai do seu navegador.</strong> O parse e a validação acontecem aqui. No PIX dinâmico, ao clicar em “buscar cobrança”, o código é enviado à nossa API (api.informeai.com.br) para consultar o banco.</span>
       </div>
 
       <div class="grid">
@@ -286,13 +298,13 @@
         <div class="card">
           <span class="num">03</span>
           <h3>Estático × dinâmico</h3>
-          <p>No PIX <strong>estático</strong>, os dados vêm no próprio código. No <strong>dinâmico</strong>, o payload traz só uma URL de cobrança — e buscar os dados nela exige back-end com certificado. Aqui mostramos a URL.</p>
+          <p>No PIX <strong>estático</strong>, os dados vêm no próprio código. No <strong>dinâmico</strong>, o payload traz só uma URL de cobrança: nossa API em Go, rodando na VPS, consulta essa URL e traz valor, status e expiração.</p>
         </div>
       </section>
 
       <footer>
         <span class="ps" style="color:var(--green)">$</span> pixdecode — CLI em Go, zero dependências, só stdlib.
-        Esta página é o mesmo parser portado para o navegador.<br />
+        Esta página é o mesmo parser portado para o navegador; o dinâmico usa a API em Go na VPS.<br />
         feito por <a href="https://informeai.com.br" target="_blank" rel="noopener">Wellington Gadelha · informeai.com.br</a>
       </footer>
     </main>
@@ -338,6 +350,7 @@
         var tlvSection = document.getElementById("tlv-section");
         var tlvBody = document.getElementById("tlv-body");
         var lastJSON = null;
+        var lastPayload = null;
 
         /* ---------- CRC16 CCITT-FALSE (poly 0x1021, init 0xFFFF) ---------- */
         function crc16(str) {
@@ -415,6 +428,7 @@
 
         function renderEmpty() {
           lastJSON = null;
+          lastPayload = null;
           tlvSection.hidden = true;
           resultEl.innerHTML =
             '<div class="empty"><span class="big">⌁</span>' +
@@ -434,6 +448,7 @@
         function decode(raw) {
           var payload = (raw || "").trim();
           if (!payload) { renderEmpty(); return; }
+          lastPayload = payload;
 
           var fields;
           try {
@@ -549,7 +564,7 @@
           if (crcValid === false) {
             warn = '<div class="warn-box"><strong>Atenção:</strong> o CRC16 não confere. O código pode ter sido adulterado ou copiado incompleto — não pague sem conferir com quem emitiu.</div>';
           } else if (isDynamic) {
-            warn = '<div class="warn-box"><strong>PIX dinâmico:</strong> valor, vencimento e recebedor ficam na URL de cobrança. Consultá-la exige back-end com certificado mTLS (padrão do Banco Central) — por isso aqui mostramos só o que está no payload.</div>';
+            warn = '<div class="warn-box"><strong>PIX dinâmico:</strong> valor, status e expiração ficam na URL de cobrança, no banco. Clique em <strong>buscar cobrança</strong> e nossa API consulta para você.</div>';
           }
 
           /* ---------- JSON ---------- */
@@ -564,16 +579,27 @@
           };
           Object.keys(lastJSON).forEach(function (k) { if (lastJSON[k] === null) delete lastJSON[k]; });
 
+          var dynamicBox = "";
+          if (url) {
+            dynamicBox =
+              '<div class="dynamic-box">' +
+                '<div class="dynamic-head"><strong>cobrança dinâmica</strong>' +
+                "<span>valor, status e expiração estão no banco — busque pela API</span></div>" +
+                '<button type="button" class="btn-primary" id="btn-fetch-dynamic">↓ buscar cobrança</button>' +
+                '<div id="dynamic-result" aria-live="polite"></div>' +
+              "</div>";
+          }
+
           resultEl.innerHTML =
             '<div class="seals">' + seals + "</div>" +
             amountHTML + receiverHTML +
             (rows ? '<div class="rows">' + rows + "</div>" : "") +
-            warn +
+            warn + dynamicBox +
             '<div class="json-actions">' +
               '<button type="button" class="btn-ghost" id="btn-copy-json">copiar JSON</button>' +
             "</div>" +
             '<details class="json"><summary>ver como JSON</summary>' +
-              '<pre class="json-out">' + esc(JSON.stringify(lastJSON, null, 2)) + "</pre></details>";
+              '<pre class="json-out" id="json-out">' + esc(JSON.stringify(lastJSON, null, 2)) + "</pre></details>";
 
           /* ---------- tabela TLV ---------- */
           var trows = "";
@@ -595,6 +621,122 @@
           tlvSection.hidden = false;
 
           bindCopyButtons();
+        }
+
+        var API_URL = "https://api.informeai.com.br/api/pix/dinamico";
+
+        function humanizeSeconds(s) {
+          s = Number(s);
+          if (isNaN(s)) return null;
+          if (s < 60) return s + "s";
+          if (s < 3600) return Math.round(s / 60) + " min";
+          if (s < 86400) return (Math.round(s / 360) / 10).toString().replace(".", ",") + " h";
+          return (Math.round(s / 8640) / 10).toString().replace(".", ",") + " dias";
+        }
+
+        function formatDateTime(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return null;
+          return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function renderCharge(data) {
+          var claims = (data && data.claims) || {};
+          function pick(k) { return data && data[k] !== undefined ? data[k] : claims[k]; }
+
+          var status = pick("status");
+          var txidC = pick("txid");
+          var chave = pick("chave");
+          var solicitacao = pick("solicitacaoPagador");
+          var valor = pick("valor") || {};
+          var calendario = pick("calendario") || {};
+          var recebedor = pick("recebedor") || {};
+          var devedor = pick("devedor") || {};
+
+          var STATUS_LABEL = {
+            "ATIVA": "ativa — aguardando pagamento",
+            "CONCLUIDA": "concluída — já foi paga",
+            "REMOVIDA_PELO_USUARIO_RECEBEDOR": "removida pelo recebedor",
+            "REMOVIDA_PELO_PSP": "removida pelo PSP"
+          };
+
+          var html = '<div class="rows">';
+          if (valor.original !== undefined && valor.original !== null) {
+            html += row("valor", "<strong style=\"color:var(--green)\">" + esc(formatBRL(String(valor.original)) || String(valor.original)) + "</strong>");
+          }
+          if (valor.final !== undefined && valor.final !== null && String(valor.final) !== String(valor.original)) {
+            html += row("valor final", esc(formatBRL(String(valor.final)) || String(valor.final)));
+          }
+          if (status) {
+            html += row("status", esc(status) + (STATUS_LABEL[status] ? ' <span class="tag">(' + esc(STATUS_LABEL[status]) + ")</span>" : ""));
+          }
+          if (calendario.criacao) {
+            var criacao = formatDateTime(calendario.criacao);
+            if (criacao) html += row("criada em", esc(criacao));
+          }
+          if (calendario.criacao && calendario.expiracao !== undefined && calendario.expiracao !== null) {
+            var expMs = new Date(calendario.criacao).getTime() + Number(calendario.expiracao) * 1000;
+            var expFmt = formatDateTime(new Date(expMs).toISOString());
+            var restante = expMs - Date.now();
+            var tag;
+            if (restante <= 0) tag = "expirada";
+            else tag = "faltam " + humanizeSeconds(Math.round(restante / 1000));
+            if (expFmt) {
+              html += row("expira em", esc(expFmt) + ' <span class="tag">(' + esc(tag) +
+                (humanizeSeconds(calendario.expiracao) ? " · validade de " + esc(humanizeSeconds(calendario.expiracao)) : "") + ")</span>");
+            }
+          } else if (calendario.expiracao !== undefined && calendario.expiracao !== null) {
+            html += row("validade", esc(humanizeSeconds(calendario.expiracao) || String(calendario.expiracao)));
+          }
+          if (solicitacao) html += row("solicitação", esc(solicitacao));
+          if (txidC) html += row("TxID", esc(txidC) + copyBtn(txidC, "TxID da cobrança"));
+          if (chave) html += row("chave PIX", esc(chave) + copyBtn(chave, "chave PIX da cobrança"));
+          if (recebedor.nome) html += row("recebedor", esc(recebedor.nome));
+          if (devedor.nome) html += row("devedor", esc(devedor.nome));
+          html += "</div>";
+          return html;
+        }
+
+        function fetchDynamic(btn) {
+          var box = document.getElementById("dynamic-result");
+          if (!box || !lastPayload) return;
+          var original = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = "buscando…";
+          box.innerHTML = '<p class="loading">consultando api.informeai.com.br…</p>';
+
+          fetch(API_URL + "?brcode=" + encodeURIComponent(lastPayload), {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+          }).then(function (resp) {
+            return resp.json().catch(function () { return null; }).then(function (data) {
+              if (!resp.ok) {
+                var msg = data && (data.erro || data.error || data.mensagem || data.message);
+                throw new Error(msg || ("a API respondeu HTTP " + resp.status));
+              }
+              return data;
+            });
+          }).then(function (data) {
+            box.innerHTML = renderCharge(data || {});
+            if (lastJSON && data) {
+              lastJSON.cobranca = data;
+              var pre = document.getElementById("json-out");
+              if (pre) pre.textContent = JSON.stringify(lastJSON, null, 2);
+            }
+            Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function (b) {
+              b.addEventListener("click", function () { copyText(b.getAttribute("data-copy"), b); });
+            });
+            btn.textContent = "↻ buscar de novo";
+          }).catch(function (err) {
+            box.innerHTML =
+              '<div class="error-box"><span class="err-head">✗ não consegui buscar a cobrança</span>' +
+              esc(err && err.message ? err.message : "falha de rede") +
+              '<br /><span style="color:var(--muted); font-size:12.5px">A API pode ainda estar propagando no domínio ou o banco não respondeu. ' +
+              "O decode acima continua válido — tente de novo em instantes.</span></div>";
+            btn.textContent = original;
+          }).then(function () {
+            btn.disabled = false;
+          });
         }
 
         function flashCopied(btn) {
@@ -624,6 +766,10 @@
           Array.prototype.forEach.call(btns, function (b) {
             b.addEventListener("click", function () { copyText(b.getAttribute("data-copy"), b); });
           });
+          var fetchBtn = document.getElementById("btn-fetch-dynamic");
+          if (fetchBtn) {
+            fetchBtn.addEventListener("click", function () { fetchDynamic(fetchBtn); });
+          }
           var jsonBtn = document.getElementById("btn-copy-json");
           if (jsonBtn) {
             jsonBtn.addEventListener("click", function () {
