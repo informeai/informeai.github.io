@@ -363,7 +363,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
     <div class="sec-head"><h2><span class="hash">#</span> ferramentas</h2><span class="path">~/ferramentas — utilitários que eu construí e deixei no ar</span></div>
     <p class="sec-sub">Ferramenta boa é a que resolve um problema real sem pedir cadastro nem mandar seu dado para servidor nenhum. Estas rodam direto no seu navegador — é só abrir e usar.</p>
     <div class="tools">
-      <div class="tools-bar"><span class="cmdline">ls ./ferramentas</span><span class="count">1 ferramenta no ar</span></div>
+      <div class="tools-bar"><span class="cmdline">ls ./ferramentas</span><span class="count">2 ferramentas no ar</span></div>
       <article class="tool">
         <div>
           <h3 class="tool-name">pixdecode<span class="slash">/</span></h3>
@@ -376,6 +376,19 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
         <div class="tool-actions">
           <a class="btn primary" href="/pixdecode">→ abrir ferramenta</a>
           <a class="src" href="https://github.com/informeai/pixdecode" target="_blank" rel="noopener">código no GitHub ↗</a>
+        </div>
+      </article>
+      <article class="tool">
+        <div>
+          <h3 class="tool-name">boletodecode<span class="slash">/</span></h3>
+          <span class="tool-status"><span class="dot" aria-hidden="true"></span>no ar · gratuito</span>
+        </div>
+        <div>
+          <p>Cola a <strong>linha digitável</strong> — ou o código de barras — e veja o que tem dentro do boleto: <strong>banco, valor e vencimento</strong> pelo fator, com <strong>validação dos dígitos verificadores e do DAC</strong> para saber se o código está íntegro. Reconstrói e desenha o código de barras, e a decodificação acontece <strong>100% no seu navegador</strong>, nada é enviado para servidor.</p>
+          <div class="stackline"><span>linha digitável</span><span>código de barras</span><span>DV · DAC</span><span>sem backend</span></div>
+        </div>
+        <div class="tool-actions">
+          <a class="btn primary" href="/boletodecode">→ abrir ferramenta</a>
         </div>
       </article>
     </div>
@@ -459,7 +472,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px
     },
     ferramentas: {
       cmd: "ls ./ferramentas",
-      out: "<b>pixdecode/</b>  decodifica PIX copia-e-cola\n            valida CRC16 · roda no navegador\n            → <span class='cyn'>informeai.com.br/pixdecode</span>"
+      out: "<b>pixdecode/</b>    decodifica PIX copia-e-cola\n              valida CRC16 · roda no navegador\n              → <span class='cyn'>informeai.com.br/pixdecode</span>\n<b>boletodecode/</b> decodifica linha digitável\n              banco · valor · vencimento · DVs\n              → <span class='cyn'>informeai.com.br/boletodecode</span>"
     },
     contato: {
       cmd: "contato",
