@@ -1,314 +1,501 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>informeai - Wellington Gadelha</title>
-	<meta name="description"
-		content="informeai - Desenvolvedor Backend apaixonado por criar soluções robustas e escaláveis com Go, Python e tecnologias cloud" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Wellington Gadelha — desenvolvedor backend. Go, Python, Node.js e AWS. Sistemas de pagamento, microsserviços e observabilidade em produção.">
+<link rel="icon" href="data:,">
+<title>informeai — Wellington Gadelha · Backend Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e0c; --bg2:#0e1411; --panel:#101713; --panel2:#131c17;
+  --line:#223028; --line2:#2e4036;
+  --ink:#e8f0ea; --muted:#9db3a6; --faint:#6f8578;
+  --green:#3ddc84; --green-dim:#1d5c3a; --amber:#ffb454; --cyan:#5fd4c4; --red:#ff7a6b;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  background-image:radial-gradient(900px 480px at 85% -10%,rgba(61,220,132,.09),transparent 60%),radial-gradient(700px 420px at -10% 30%,rgba(95,212,196,.05),transparent 60%)}
+::selection{background:var(--green);color:#06130b}
+a{color:var(--green)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+button{font-family:inherit;cursor:pointer;min-height:36px}
 
-	<!-- Fonts -->
-	<!-- SF Pro Text is the official Apple font, available on macOS and iOS -->
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(10,14,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:18px;min-height:58px}
+.logo{font-family:var(--mono);font-weight:800;font-size:1.02rem;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo .tilde{color:var(--green)}
+.logo .cursor{display:inline-block;width:8px;height:1em;background:var(--green);vertical-align:-2px;margin-left:3px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{font-family:var(--mono);font-size:.83rem;color:var(--muted);text-decoration:none;padding:9px 11px;border-radius:7px}
+.nav-links a:hover{color:var(--green);background:var(--panel2)}
+.status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.76rem;color:var(--muted);border:1px solid var(--line2);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(61,220,132,.55);animation:pulse 2.2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+@media(max-width:820px){.nav-links{display:none}.status{margin-left:auto}}
 
-	<!-- Icons -->
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+/* hero */
+.hero{padding:64px 0 30px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:34px}.hero{padding-top:42px}}
+.prompt{font-family:var(--mono);font-size:.86rem;color:var(--green);margin:0 0 14px}
+.prompt::before{content:"$ ";color:var(--faint)}
+h1{font-family:var(--mono);font-weight:800;font-size:clamp(2.15rem,5.4vw,3.55rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 20px}
+h1 .hl{color:var(--green)}
+h1 .dim{color:var(--faint)}
+.lede{font-size:1.13rem;color:var(--muted);max-width:34em;margin:0 0 28px}
+.lede strong{color:var(--ink);font-weight:600}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:.9rem;font-weight:700;
+  padding:13px 20px;border-radius:9px;text-decoration:none;border:1px solid var(--line2);color:var(--ink);background:var(--panel);transition:border-color .15s,transform .15s}
+.btn:hover{border-color:var(--green);transform:translateY(-1px)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#06130b}
+.btn.primary:hover{background:#55e695}
+.hero-meta{margin-top:26px;font-family:var(--mono);font-size:.8rem;color:var(--faint);display:flex;flex-wrap:wrap;gap:8px 20px}
+.hero-meta span::before{content:"▸ ";color:var(--green)}
 
-	<!-- CSS -->
-	<link rel="stylesheet" href="css/style.css">
+/* terminal */
+.term{background:#0c120e;border:1px solid var(--line2);border-radius:13px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:11px 15px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.tdot{width:11px;height:11px;border-radius:50%}
+.term-title{font-family:var(--mono);font-size:.76rem;color:var(--faint);margin-left:8px}
+.term-body{padding:18px 18px 8px;font-family:var(--mono);font-size:.86rem;line-height:1.75;min-height:288px;white-space:pre-wrap;word-break:break-word}
+.term-body .cmd{color:var(--ink)} .term-body .cmd::before{content:"$ ";color:var(--green);font-weight:700}
+.term-body .out{color:var(--muted)} .term-body .out b{color:var(--green);font-weight:700}
+.term-body .out .amb{color:var(--amber)} .term-body .out .cyn{color:var(--cyan)}
+.type-cursor{display:inline-block;width:8px;height:1em;background:var(--green);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+.term-chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px 16px;border-top:1px dashed var(--line)}
+.chip{font-family:var(--mono);font-size:.78rem;color:var(--muted);background:transparent;border:1px solid var(--line2);border-radius:7px;padding:7px 12px;min-height:36px}
+.chip:hover,.chip:focus-visible{color:var(--green);border-color:var(--green)}
+.chip::before{content:"$ ";color:var(--faint)}
+
+/* proof strip */
+.proof{margin:44px 0 0;border:1px solid var(--line);border-radius:13px;background:var(--panel);display:grid;grid-template-columns:repeat(4,1fr)}
+.proof div{padding:20px 22px}
+.proof div+div{border-left:1px solid var(--line)}
+.proof .num{font-family:var(--mono);font-weight:800;font-size:1.5rem;color:var(--green);display:block;line-height:1.2}
+.proof .lbl{font-size:.85rem;color:var(--muted)}
+@media(max-width:820px){.proof{grid-template-columns:1fr 1fr}.proof div:nth-child(3){border-left:none}.proof div:nth-child(n+3){border-top:1px solid var(--line)}}
+
+/* sections */
+section{padding:72px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:12px;flex-wrap:wrap}
+.sec-head h2{font-family:var(--mono);font-size:clamp(1.5rem,3.4vw,2.05rem);font-weight:800;letter-spacing:-.01em;margin:0}
+.sec-head h2 .hash{color:var(--green)}
+.sec-head .path{font-family:var(--mono);font-size:.8rem;color:var(--faint)}
+.sec-sub{color:var(--muted);max-width:44em;margin:0 0 34px}
+
+/* principles rows */
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:64px 1fr 1.4fr;gap:20px;padding:24px 4px;border-bottom:1px solid var(--line);align-items:start}
+.row .idx{font-family:var(--mono);color:var(--green);font-weight:700;font-size:.92rem;padding-top:3px}
+.row h3{margin:0;font-size:1.12rem;font-weight:600}
+.row p{margin:0;color:var(--muted)}
+@media(max-width:760px){.row{grid-template-columns:44px 1fr}.row p{grid-column:2}}
+
+/* cases */
+.case{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:28px;margin-bottom:18px}
+.case-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin-bottom:6px}
+.case h3{margin:0;font-size:1.32rem;font-weight:700}
+.case .tag{font-family:var(--mono);font-size:.72rem;color:var(--amber);border:1px solid rgba(255,180,84,.4);padding:3px 9px;border-radius:999px}
+.case-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px;margin-top:16px}
+@media(max-width:760px){.case-grid{grid-template-columns:1fr}.case{padding:22px}}
+.case h4{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 7px;font-weight:700}
+.case p{margin:0;color:var(--muted)}
+.case p strong{color:var(--ink);font-weight:600}
+.stackline{margin-top:20px;font-family:var(--mono);font-size:.8rem;color:var(--cyan);display:flex;flex-wrap:wrap;gap:7px}
+.stackline span{border:1px solid var(--line2);border-radius:6px;padding:4px 10px;background:var(--bg2)}
+pre.code{margin:20px 0 0;background:#0a100c;border:1px solid var(--line);border-radius:10px;padding:18px;
+  font-family:var(--mono);font-size:.82rem;line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-word;color:#c9d8ce}
+pre.code .k{color:var(--cyan)} pre.code .s{color:var(--amber)} pre.code .c{color:var(--faint)} pre.code .f{color:var(--green)}
+
+/* stack table */
+.stack-table{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stack-row{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:20px 24px;background:var(--panel)}
+.stack-row+.stack-row{border-top:1px solid var(--line)}
+.stack-row h3{margin:0;font-family:var(--mono);font-size:.88rem;color:var(--green);font-weight:700}
+.stack-row .items{display:flex;flex-wrap:wrap;gap:8px}
+.stack-row .items span{font-family:var(--mono);font-size:.83rem;border:1px solid var(--line2);border-radius:7px;padding:5px 12px;color:var(--ink);background:var(--bg2)}
+.stack-row .items span.main{border-color:var(--green-dim);color:var(--green);font-weight:700}
+@media(max-width:700px){.stack-row{grid-template-columns:1fr;gap:12px;padding:18px}}
+.stack-note{font-family:var(--mono);font-size:.8rem;color:var(--faint);margin-top:14px}
+.stack-note b{color:var(--green)}
+
+/* agora */
+.agora{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.agora{grid-template-columns:1fr}}
+.agora .box{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:26px}
+.agora h3{font-family:var(--mono);margin:0 0 14px;font-size:1rem;color:var(--green)}
+.agora ul{margin:0;padding:0;list-style:none}
+.agora li{padding:9px 0;border-bottom:1px dashed var(--line);color:var(--muted)}
+.agora li:last-child{border-bottom:none}
+.agora li::before{content:"→ ";color:var(--green);font-family:var(--mono)}
+.agora li strong{color:var(--ink);font-weight:600}
+.agora p{color:var(--muted);margin:0 0 16px}
+
+/* contato */
+.contact{margin:72px 0 0;border:1px solid var(--green-dim);border-radius:16px;background:linear-gradient(160deg,#0f1a13,#0b110d);padding:40px}
+@media(max-width:700px){.contact{padding:26px 22px}}
+.contact h2{font-family:var(--mono);font-size:clamp(1.55rem,3.6vw,2.2rem);margin:0 0 12px;font-weight:800}
+.contact p{color:var(--muted);max-width:38em;margin:0 0 26px}
+.contact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.contact-grid{grid-template-columns:1fr}}
+.ccard{display:block;text-decoration:none;border:1px solid var(--line2);border-radius:12px;padding:18px;background:rgba(10,14,12,.6);transition:border-color .15s,transform .15s}
+a.ccard:hover{border-color:var(--green);transform:translateY(-2px)}
+.ccard .k{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:6px}
+.ccard .v{font-family:var(--mono);font-size:.95rem;color:var(--ink);font-weight:700;word-break:break-all}
+.ccard .go{font-family:var(--mono);font-size:.78rem;color:var(--green);display:block;margin-top:8px}
+.copy-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.copy-btn{font-family:var(--mono);font-size:.85rem;font-weight:700;background:transparent;color:var(--green);border:1px solid var(--green-dim);border-radius:9px;padding:11px 18px}
+.copy-btn:hover{border-color:var(--green)}
+.copy-msg{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+
+footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.foot{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;font-family:var(--mono);font-size:.8rem;color:var(--faint)}
+.foot .sp{flex:1}
+.foot a{color:var(--muted);text-decoration:none;padding:6px 2px}
+.foot a:hover{color:var(--green)}
+#loadtime{color:var(--green)}
+</style>
 </head>
-
 <body>
-	<!-- Navigation -->
-	<nav class="navbar">
-		<div class="nav-container">
-			<div class="nav-logo">
-				<span class="logo-text">informeai</span>
-			</div>
-			<ul class="nav-menu">
-				<li class="nav-item">
-					<a href="#home" class="nav-link">Início</a>
-				</li>
-				<li class="nav-item">
-					<a href="#about" class="nav-link">Sobre</a>
-				</li>
-				<li class="nav-item">
-					<a href="#services" class="nav-link">Serviços</a>
-				</li>
-				<li class="nav-item">
-					<a href="#skills" class="nav-link">Habilidades</a>
-				</li>
-				<li class="nav-item">
-					<a href="#contact" class="nav-link">Contato</a>
-				</li>
-			</ul>
-			<div class="hamburger">
-				<span class="bar"></span>
-				<span class="bar"></span>
-				<span class="bar"></span>
-			</div>
-		</div>
-	</nav>
 
-	<!-- Hero Section -->
-	<section id="home" class="hero">
-		<div class="hero-container">
-			<div class="hero-content">
-				<h1 class="hero-title">
-					Desenvolvedor<br>
-					<span class="gradient-text">Backend</span>
-				</h1>
-				<p class="hero-subtitle">
-					Especializado em desenvolvimento backend robusto e escalável.
-					Criando APIs, microserviços e soluções cloud com Go, Python e tecnologias modernas.
-				</p>
-				<div class="hero-buttons">
-					<a href="#services" class="btn btn-primary">Ver Serviços</a>
-					<a href="#contact" class="btn btn-secondary">Falar Comigo</a>
-				</div>
-			</div>
-		</div>
-	</section>
+<nav aria-label="Navegação principal">
+  <div class="wrap nav-in">
+    <a class="logo" href="#inicio"><span class="tilde">~/</span>informeai<span class="cursor" aria-hidden="true"></span></a>
+    <div class="nav-links">
+      <a href="#sobre">./sobre</a>
+      <a href="#cases">./cases</a>
+      <a href="#stack">./stack</a>
+      <a href="#agora">./agora</a>
+      <a href="#contato">./contato</a>
+    </div>
+    <span class="status"><span class="dot" aria-hidden="true"></span>disponível · PJ remoto</span>
+  </div>
+</nav>
 
-	<!-- About Section -->
-	<section id="about" class="about">
-		<div class="container">
-			<div class="section-header">
-				<h2 class="section-title">Sobre Mim</h2>
-				<p class="section-subtitle">Conheça minha jornada e paixão pelo desenvolvimento</p>
-			</div>
-			<div class="about-content">
-				<div class="about-text">
-					<p class="about-description">
-						Sou um desenvolvedor Backend apaixonado por criar soluções robustas e escaláveis.
-						Especializado em Go, Python e tecnologias cloud, busco sempre entregar sistemas
-						de alta performance e confiabilidade.
-					</p>
-					<div class="about-stats">
-						<div class="stat-item">
-							<span class="stat-number">3+</span>
-							<span class="stat-label">Anos de Experiência</span>
-						</div>
-						<div class="stat-item">
-							<span class="stat-number">50+</span>
-							<span class="stat-label">Projetos Concluídos</span>
-						</div>
-						<div class="stat-item">
-							<span class="stat-number">100%</span>
-							<span class="stat-label">Comprometimento</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</section>
+<main class="wrap" id="inicio">
 
-	<!-- Services Section -->
-	<section id="services" class="services">
-		<div class="container">
-			<div class="section-header">
-				<h2 class="section-title">Serviços</h2>
-				<p class="section-subtitle">Soluções especializadas em desenvolvimento backend e infraestrutura</p>
-			</div>
-			<div class="services-grid">
-				<div class="service-card">
-					<div class="service-image">
-						<i class="fas fa-server"></i>
-					</div>
-					<div class="service-content">
-						<h3 class="service-title">Desenvolvimento de APIs</h3>
-						<p class="service-description">
-							Criação de APIs RESTful de alta performance com Go e Python.
-							Desenvolvimento de endpoints robustos e documentação completa.
-						</p>
-						<div class="service-tech">
-							<span class="tech-tag">Go</span>
-							<span class="tech-tag">Python</span>
-							<span class="tech-tag">FastAPI</span>
-						</div>
-						<div class="service-features">
-							<span class="feature-tag">Performance</span>
-							<span class="feature-tag">Escalabilidade</span>
-							<span class="feature-tag">Documentação</span>
-						</div>
-					</div>
-				</div>
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-grid">
+      <div>
+        <p class="prompt">whoami</p>
+        <h1>Wellington Gadelha.<br>Backend que aguenta <span class="hl">produção</span><span class="dim">.</span></h1>
+        <p class="lede"><strong>6+ anos</strong> construindo sistemas, <strong>4+ anos</strong> com Go, Python e Node.js e forte em <strong>AWS</strong>. Já pus em produção sistema de pagamento, agente de observabilidade e microsserviço que não pode cair — e é esse tipo de problema que eu gosto de resolver.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="https://wa.me/5588997785306?text=Ol%C3%A1%2C%20Wellington!%20Vi%20seu%20site%20e%20quero%20conversar%20sobre%20uma%20oportunidade." target="_blank" rel="noopener">→ falar no WhatsApp</a>
+          <a class="btn" href="https://github.com/informeai" target="_blank" rel="noopener">github.com/informeai</a>
+          <a class="btn" href="#cases">ver os cases ↓</a>
+        </div>
+        <div class="hero-meta">
+          <span>Mossoró – RN, Brasil</span>
+          <span>remoto</span>
+          <span>contratação PJ</span>
+        </div>
+      </div>
 
-				<div class="service-card">
-					<div class="service-image">
-						<i class="fas fa-microchip"></i>
-					</div>
-					<div class="service-content">
-						<h3 class="service-title">Arquitetura de Microserviços</h3>
-						<p class="service-description">
-							Design e implementação de arquiteturas distribuídas.
-							Desenvolvimento de sistemas modulares e escaláveis.
-						</p>
-						<div class="service-tech">
-							<span class="tech-tag">Docker</span>
-							<span class="tech-tag">Kubernetes</span>
-							<span class="tech-tag">Message Queues</span>
-						</div>
-						<div class="service-features">
-							<span class="feature-tag">Modularidade</span>
-							<span class="feature-tag">Resiliência</span>
-							<span class="feature-tag">Monitoramento</span>
-						</div>
-					</div>
-				</div>
+      <div class="term" aria-label="Terminal interativo">
+        <div class="term-bar">
+          <span class="tdot" style="background:#ff5f57"></span>
+          <span class="tdot" style="background:#febc2e"></span>
+          <span class="tdot" style="background:#28c840"></span>
+          <span class="term-title">wellington@informeai: ~</span>
+        </div>
+        <div class="term-body" id="termBody" aria-live="polite"></div>
+        <div class="term-chips" role="group" aria-label="Comandos do terminal">
+          <button class="chip" data-cmd="whoami">whoami</button>
+          <button class="chip" data-cmd="stack">stack --main</button>
+          <button class="chip" data-cmd="cases">ls ./cases</button>
+          <button class="chip" data-cmd="contato">contato</button>
+        </div>
+      </div>
+    </div>
 
-				<div class="service-card">
-					<div class="service-image">
-						<i class="fas fa-cloud"></i>
-					</div>
-					<div class="service-content">
-						<h3 class="service-title">Infraestrutura Cloud</h3>
-						<p class="service-description">
-							Infraestrutura como código (IaC) para AWS e GCP.
-							Automação de deploy e gerenciamento de recursos.
-						</p>
-						<div class="service-tech">
-							<span class="tech-tag">Terraform</span>
-							<span class="tech-tag">AWS</span>
-							<span class="tech-tag">GCP</span>
-						</div>
-						<div class="service-features">
-							<span class="feature-tag">Automação</span>
-							<span class="feature-tag">Segurança</span>
-							<span class="feature-tag">Otimização</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</section>
+    <div class="proof" aria-label="Resumo de experiência">
+      <div><span class="num">6+ anos</span><span class="lbl">desenvolvendo software</span></div>
+      <div><span class="num">4+ anos</span><span class="lbl">Go, Python e Node.js</span></div>
+      <div><span class="num">PIX · TED</span><span class="lbl">sistemas de pagamento</span></div>
+      <div><span class="num">AWS</span><span class="lbl">cloud em produção</span></div>
+    </div>
+  </header>
 
-	<!-- Skills Section -->
-	<section id="skills" class="skills">
-		<div class="container">
-			<div class="section-header">
-				<h2 class="section-title">Habilidades</h2>
-				<p class="section-subtitle">Tecnologias e ferramentas que domino</p>
-			</div>
-			<div class="skills-grid">
-				<div class="skill-category">
-					<h3 class="category-title">Linguagens</h3>
-					<div class="skill-items">
-						<div class="skill-item">
-							<i class="fab fa-golang"></i>
-							<span>Go</span>
-						</div>
-						<div class="skill-item">
-							<i class="fab fa-python"></i>
-							<span>Python</span>
-						</div>
-						<div class="skill-item">
-							<i class="fab fa-js"></i>
-							<span>JavaScript</span>
-						</div>
-						<div class="skill-item">
-							<i class="fas fa-database"></i>
-							<span>SQL</span>
-						</div>
-						<div class="skill-item">
-							<i class="fas fa-mobile-alt"></i>
-							<span>Flutter</span>
-						</div>
-					</div>
-				</div>
+  <!-- SOBRE -->
+  <section id="sobre">
+    <div class="sec-head"><h2><span class="hash">#</span> como eu trabalho</h2><span class="path">~/sobre</span></div>
+    <p class="sec-sub">Sem adjetivo vazio: três coisas que você pode cobrar de mim numa entrevista técnica — e que aparecem no código que eu entrego.</p>
+    <div class="rows">
+      <div class="row">
+        <span class="idx">01</span>
+        <h3>Simples até provar o contrário</h3>
+        <p>Monolito bem feito antes de microsserviço por moda. Complexidade só entra quando o problema paga por ela — e quando entra, entra documentada.</p>
+      </div>
+      <div class="row">
+        <span class="idx">02</span>
+        <h3>Observabilidade desde o primeiro commit</h3>
+        <p>Log estruturado, métrica e trace não são “depois”. Quem já construiu agente de telemetria sabe: sistema sem sinal é sistema que você descobre que caiu pelo cliente.</p>
+      </div>
+      <div class="row">
+        <span class="idx">03</span>
+        <h3>Dinheiro exige idempotência</h3>
+        <p>Em sistema de pagamento, retry sem idempotência é cobrança duplicada. Transação, conciliação e trilha de auditoria fazem parte do desenho, não do remendo.</p>
+      </div>
+    </div>
+  </section>
 
-				<div class="skill-category">
-					<h3 class="category-title">Ferramentas</h3>
-					<div class="skill-items">
-						<div class="skill-item">
-							<i class="fab fa-git-alt"></i>
-							<span>Git</span>
-						</div>
-						<div class="skill-item">
-							<i class="fab fa-docker"></i>
-							<span>Docker</span>
-						</div>
-						<div class="skill-item">
-							<i class="fas fa-cubes"></i>
-							<span>Kubernetes</span>
-						</div>
-						<div class="skill-item">
-							<i class="fab fa-linux"></i>
-							<span>Linux</span>
-						</div>
-						<div class="skill-item">
-							<i class="fab fa-aws"></i>
-							<span>AWS</span>
-						</div>
-						<div class="skill-item">
-							<i class="fas fa-cloud"></i>
-							<span>GCP</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</section>
+  <!-- CASES -->
+  <section id="cases">
+    <div class="sec-head"><h2><span class="hash">#</span> cases</h2><span class="path">~/cases — experiência real de produção</span></div>
+    <p class="sec-sub">Os domínios onde já trabalhei, do jeito que um engenheiro conta: problema, decisão e o que ficou rodando.</p>
 
-	<!-- Contact Section -->
-	<section id="contact" class="contact">
-		<div class="container">
-			<div class="section-header">
-				<h2 class="section-title">Entre em Contato</h2>
-			</div>
-			<div class="contact-content">
-				<div class="contact-email">
-					<div class="email-card">
-						<div class="email-icon">
-							<i class="fas fa-envelope"></i>
-						</div>
-						<a href="mailto:contato.informeai@gmail.com" class="email-link">
-							contato.informeai@gmail.com
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	</section>
+    <article class="case">
+      <div class="case-top"><h3>Sistemas financeiros e de pagamento</h3><span class="tag">produção</span></div>
+      <div class="case-grid">
+        <div>
+          <h4>O problema</h4>
+          <p>Movimentar dinheiro de verdade — <strong>PIX, boleto e TED</strong> — onde erro não é bug, é prejuízo e retrabalho de conciliação.</p>
+        </div>
+        <div>
+          <h4>A decisão</h4>
+          <p>Operações <strong>idempotentes</strong>, estados explícitos por transação e trilha completa de auditoria, para qualquer retry ser seguro e qualquer divergência ser rastreável.</p>
+        </div>
+      </div>
+      <pre class="code" aria-label="Trecho ilustrativo em Go"><span class="c">// retry seguro: a mesma chave nunca cobra duas vezes</span>
+<span class="k">func</span> <span class="f">ProcessarPagamento</span>(ctx context.Context, req Request) <span class="k">error</span> {
+    <span class="k">if</span> jaProcessado, err := repo.<span class="f">ExistePorChave</span>(ctx, req.IdempotencyKey); err != <span class="k">nil</span> || jaProcessado {
+        <span class="k">return</span> err <span class="c">// já foi: devolve o resultado, não cobra de novo</span>
+    }
+    <span class="k">return</span> repo.<span class="f">SalvarComAuditoria</span>(ctx, req)
+}</pre>
+      <div class="stackline"><span>Go</span><span>Python</span><span>SQL</span><span>filas / mensageria</span><span>AWS</span></div>
+    </article>
 
-	<!-- Footer -->
-	<footer class="footer">
-		<div class="container">
-			<div class="footer-content">
-				<div class="footer-logo">
-					<span class="logo-text">informeai</span>
-					<p>Backend Developer</p>
-				</div>
-				<div class="footer-social">
-					<a href="https://github.com/informeai" target="_blank" class="social-link">
-						<i class="fab fa-github"></i>
-					</a>
-					<a href="https://www.linkedin.com/in/wellington-gadelha-161677189/" target="_blank"
-						class="social-link">
-						<i class="fab fa-linkedin"></i>
-					</a>
-					<a href="https://www.instagram.com/gadelha_wellington/" target="_blank" class="social-link">
-						<i class="fab fa-instagram"></i>
-					</a>
-					<a href="https://api.whatsapp.com/send?phone=+5588997785306&text=oi%20tudo%20bem" target="_blank"
-						class="social-link">
-						<i class="fab fa-whatsapp"></i>
-					</a>
-				</div>
-			</div>
-			<div class="footer-bottom">
-				<p>&copy; 2025 informeai. Todos os direitos reservados.</p>
-			</div>
-		</div>
-	</footer>
+    <article class="case">
+      <div class="case-top"><h3>Agentes de observabilidade e telemetria</h3><span class="tag">produção</span></div>
+      <div class="case-grid">
+        <div>
+          <h4>O problema</h4>
+          <p>Coletar sinal de sistemas distribuídos sem virar o próprio gargalo: agente pesado derruba justamente o que ele deveria vigiar.</p>
+        </div>
+        <div>
+          <h4>A decisão</h4>
+          <p>Agente enxuto, coleta assíncrona e envio em lote, com <strong>backpressure</strong> para degradar o envio — nunca a aplicação observada.</p>
+        </div>
+      </div>
+      <div class="stackline"><span>Go</span><span>Linux</span><span>Docker</span><span>Kubernetes</span><span>métricas · logs · traces</span></div>
+    </article>
 
-	<!-- Back to Top Button -->
-	<button class="back-to-top" id="backToTop">
-		<i class="fas fa-arrow-up"></i>
-	</button>
+    <article class="case">
+      <div class="case-top"><h3>Microsserviços e APIs em cloud</h3><span class="tag">produção</span></div>
+      <div class="case-grid">
+        <div>
+          <h4>O problema</h4>
+          <p>APIs que precisam escalar e continuar de pé em deploy, pico de tráfego e falha de dependência — sem custo de cloud fora de controle.</p>
+        </div>
+        <div>
+          <h4>A decisão</h4>
+          <p>Serviços pequenos com fronteira clara, infraestrutura como código e automação de deploy, para <strong>subir, escalar e reverter</strong> sem heroísmo.</p>
+        </div>
+      </div>
+      <div class="stackline"><span>Go</span><span>Node.js / TypeScript</span><span>React</span><span>AWS</span><span>GCP</span><span>Terraform</span><span>Docker</span><span>Kubernetes</span></div>
+    </article>
+  </section>
 
-	<!-- JavaScript -->
-	<script src="js/main.js"></script>
+  <!-- STACK -->
+  <section id="stack">
+    <div class="sec-head"><h2><span class="hash">#</span> stack</h2><span class="path">~/stack — o que roda no meu dia a dia</span></div>
+    <p class="sec-sub">Em verde, o núcleo: é onde eu entrego com autonomia total. O resto é ferramenta que já usei em produção e retomo sem curva longa.</p>
+    <div class="stack-table">
+      <div class="stack-row">
+        <h3>linguagens</h3>
+        <div class="items"><span class="main">Go</span><span class="main">Python</span><span class="main">Node.js / TypeScript</span><span>JavaScript</span><span>SQL</span></div>
+      </div>
+      <div class="stack-row">
+        <h3>front-end</h3>
+        <div class="items"><span class="main">React</span><span>Flutter</span></div>
+      </div>
+      <div class="stack-row">
+        <h3>cloud &amp; infra</h3>
+        <div class="items"><span class="main">AWS</span><span>GCP</span><span class="main">Docker</span><span>Kubernetes</span><span>Terraform</span><span>Linux</span><span>Git</span></div>
+      </div>
+      <div class="stack-row">
+        <h3>dados &amp; integração</h3>
+        <div class="items"><span>SQL</span><span>NoSQL</span><span>APIs REST</span><span>FastAPI</span><span>filas de mensagens</span></div>
+      </div>
+    </div>
+    <p class="stack-note"><b>$</b> stack --dia-a-dia → <b>Go + React</b>, com Python e Node.js onde eles resolvem melhor.</p>
+  </section>
+
+  <!-- AGORA -->
+  <section id="agora">
+    <div class="sec-head"><h2><span class="hash">#</span> agora</h2><span class="path">~/agora — atualizado em dez/2026</span></div>
+    <div class="agora">
+      <div class="box">
+        <h3>$ status</h3>
+        <ul>
+          <li>Aberto a oportunidades <strong>PJ, remotas</strong>, nível pleno/sênior</li>
+          <li>Foco em vagas de <strong>Go, Python e Node.js</strong></li>
+          <li>Base em <strong>Mossoró – RN</strong>, trabalhando para qualquer lugar do Brasil</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>$ ls ./codigo</h3>
+        <p>Código público e experimentos ficam no GitHub. É o lugar mais honesto para avaliar como eu escrevo, organizo e documento.</p>
+        <a class="btn" href="https://github.com/informeai" target="_blank" rel="noopener">→ github.com/informeai</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTATO -->
+  <section id="contato" style="padding-top:8px">
+    <div class="contact">
+      <p class="prompt">contato --direto</p>
+      <h2>Tem um sistema para construir<br>ou um incêndio para apagar?</h2>
+      <p>Sem formulário, sem intermediário. Chama num dos canais abaixo que eu respondo — e já chega com o contexto: stack, prazo e o problema de verdade.</p>
+      <div class="contact-grid">
+        <a class="ccard" href="https://wa.me/5588997785306?text=Ol%C3%A1%2C%20Wellington!%20Vi%20seu%20site%20e%20quero%20conversar." target="_blank" rel="noopener">
+          <span class="k">WhatsApp</span><span class="v">(88) 99778-5306</span><span class="go">→ abrir conversa</span>
+        </a>
+        <a class="ccard" href="mailto:contato.informeai@gmail.com?subject=Contato%20pelo%20site%20informeai">
+          <span class="k">E-mail</span><span class="v">contato.informeai@gmail.com</span><span class="go">→ enviar e-mail</span>
+        </a>
+        <a class="ccard" href="https://github.com/informeai" target="_blank" rel="noopener">
+          <span class="k">GitHub</span><span class="v">github.com/informeai</span><span class="go">→ ver o código</span>
+        </a>
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn" id="copyEmail" type="button">$ cp email</button>
+        <span class="copy-msg" id="copyMsg" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© 2026 informeai — Wellington Gadelha</span>
+    <span>Mossoró – RN · Brasil</span>
+    <span class="sp"></span>
+    <span>página carregou em <span id="loadtime">…</span> · HTML leve, sem framework</span>
+    <a href="#inicio">↑ topo</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var body = document.getElementById("termBody");
+
+  var COMMANDS = {
+    whoami: {
+      cmd: "whoami",
+      out: "<b>wellington gadelha</b> — backend engineer\n6+ anos de estrada · Mossoró – RN · remoto"
+    },
+    stack: {
+      cmd: "stack --main",
+      out: "<b>go</b> · <b>python</b> · <b>node.js/typescript</b> · <span class='amb'>aws</span>\ndia a dia: <span class='cyn'>go + react</span> · docker · kubernetes"
+    },
+    cases: {
+      cmd: "ls ./cases",
+      out: "pagamentos/    <span class='amb'>pix · boleto · ted</span>\nobservabilidade/  agentes de telemetria\nmicrosservicos/   apis em cloud"
+    },
+    contato: {
+      cmd: "contato",
+      out: "whatsapp  <b>(88) 99778-5306</b>\nemail     contato.informeai@gmail.com\ngithub    github.com/informeai\nstatus    <b>disponível · PJ remoto</b>"
+    }
+  };
+
+  var busy = false;
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  function scrollTerm(){ body.scrollTop = body.scrollHeight; }
+
+  function run(key, instant){
+    if (busy || !COMMANDS[key]) return;
+    busy = true;
+    var c = COMMANDS[key];
+    var cmdLine = document.createElement("div");
+    cmdLine.className = "cmd";
+    body.appendChild(cmdLine);
+
+    function finish(){
+      var out = document.createElement("div");
+      out.className = "out";
+      out.innerHTML = c.out;
+      body.appendChild(out);
+      var blank = document.createElement("div");
+      blank.innerHTML = "&nbsp;";
+      body.appendChild(blank);
+      scrollTerm();
+      busy = false;
+    }
+
+    if (instant || reduced) {
+      cmdLine.textContent = c.cmd;
+      finish();
+      return;
+    }
+    var i = 0;
+    var cursor = document.createElement("span");
+    cursor.className = "type-cursor";
+    cmdLine.appendChild(cursor);
+    (function type(){
+      if (i <= c.cmd.length) {
+        cmdLine.textContent = c.cmd.slice(0, i);
+        cmdLine.appendChild(cursor);
+        i++;
+        scrollTerm();
+        setTimeout(type, 42);
+      } else {
+        cursor.remove();
+        setTimeout(finish, 220);
+      }
+    })();
+  }
+
+  // abertura: digita whoami + stack sozinho
+  run("whoami");
+  var wait = setInterval(function(){
+    if (!busy) { clearInterval(wait); run("stack"); }
+  }, 160);
+
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){ run(chip.getAttribute("data-cmd")); });
+  });
+
+  // copiar e-mail
+  var copyBtn = document.getElementById("copyEmail");
+  var copyMsg = document.getElementById("copyMsg");
+  copyBtn.addEventListener("click", function(){
+    var email = "contato.informeai@gmail.com";
+    function done(ok){
+      copyMsg.textContent = ok ? "✓ e-mail copiado: " + email : email;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(email).then(function(){done(true);}, function(){done(false);});
+    } else { done(false); }
+  });
+
+  // tempo real de carregamento no rodapé
+  window.addEventListener("load", function(){
+    var el = document.getElementById("loadtime");
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    var ms = nav ? Math.round(nav.domContentLoadedEventEnd) : Math.round(performance.now());
+    el.textContent = ms + " ms";
+  });
+})();
+</script>
 </body>
-
 </html>
